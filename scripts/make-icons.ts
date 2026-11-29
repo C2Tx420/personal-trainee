@@ -16,7 +16,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, size, fullBleed] of sizes) {
   // maskable / iOS: full-bleed background (no rounded corners), icon shrunk into the 80% safe zone
-  const inner = fullBleed ? svg.replace('rx="112"', 'rx="0"').replace('<g fill="#fff">', '<g fill="#fff" transform="translate(51 51) scale(0.8)">') : svg;
+  const inner = fullBleed ? svg.replace('rx="112"', 'rx="0"').replace(/<g fill="([^"]+)">/, '<g fill="$1" transform="translate(51 51) scale(0.8)">') : svg;
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(`<style>html,body{margin:0;background:transparent}svg{width:${size}px;height:${size}px;display:block}</style>${inner}`);
   await page.screenshot({ path: path.join(dir, name), omitBackground: true });

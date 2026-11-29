@@ -159,7 +159,7 @@ export function Stepper({
         <input
           inputMode="decimal"
           aria-label={label}
-          className="tabular w-full min-w-0 bg-transparent text-center text-[32px] leading-none font-bold tracking-tight outline-none"
+          className="num w-full min-w-0 bg-transparent text-center text-[40px] leading-none outline-none"
           value={value === null ? '' : fmt(value)}
           placeholder={allowEmpty ? '—' : '0'}
           onChange={(e) => {
@@ -272,7 +272,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="rounded-ctl border border-line bg-card-2 px-3 py-2.5">
       <div className="text-[11px] font-medium tracking-wide text-muted uppercase">{label}</div>
-      <div className="tabular mt-0.5 text-xl font-bold tracking-tight">{value}</div>
+      <div className="num mt-0.5 text-[26px] leading-tight">{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );

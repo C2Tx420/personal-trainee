@@ -73,7 +73,7 @@ export function WarmupStep({
               to: fmtKg(warmup.cardio.speed_kmh_max),
             })}
           </div>
-          <div className="tabular text-accent mb-4 text-center text-7xl font-bold tracking-tight" aria-label={t('Đồng hồ khởi động')}>
+          <div className="num text-accent mb-4 text-center text-8xl leading-none" aria-label={t('Đồng hồ khởi động')}>
             {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
           </div>
           {endAt === null ? (

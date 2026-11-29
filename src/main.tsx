@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router';
 import { AuthGate } from './auth/AuthGate';
 import { queryClient } from './data/queries';
 import { applyOnNavigation, startSwUpdates } from './lib/sw-update';
+import '@fontsource/barlow-condensed/700.css';
 import './index.css';
 import { getLocale } from './i18n';
 import { router } from './router';

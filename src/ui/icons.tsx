@@ -125,3 +125,84 @@ export const IconWifiOff = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="12" cy="19.5" r="0.8" fill="currentColor" />
   </Base>
 );
+
+export const IconChevronRight = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Base>
+);
+
+export const IconChevronDown = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Base>
+);
+
+export const IconPlus = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Base>
+);
+
+export const IconCheck = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Base>
+);
+
+export const IconTrash = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5" />
+  </Base>
+);
+
+export const IconSwap = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M7 7h12l-3-3M17 17H5l3 3" />
+  </Base>
+);
+
+export const IconClock = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Base>
+);
+
+export const IconPlay = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p} fill="currentColor" stroke="none">
+    <path d="M8 5.5v13l10.5-6.5z" />
+  </Base>
+);
+
+export const IconTrophy = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M7.5 4.5h9V9a4.5 4.5 0 0 1-9 0zM7.5 6.5H4.5a3 3 0 0 0 3 3.5M16.5 6.5h3a3 3 0 0 1-3 3.5M12 13.5V17M8.5 20h7M9.5 17h5v3h-5z" />
+  </Base>
+);
+
+export const IconEdit = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+  </Base>
+);
+
+export const IconScale = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="4" />
+    <path d="M9 9.5a4 4 0 0 1 6 0l-2 2.5" />
+  </Base>
+);
+
+export const IconFlame = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M12 21c4 0 6.5-2.6 6.5-6.2 0-3.8-3-6-4.2-9.3-2 1.6-3 3.6-3 5.6-1-.6-1.8-1.7-2-3C7 10 5.5 12.4 5.5 14.8 5.5 18.4 8 21 12 21Z" />
+  </Base>
+);
+
+export const IconCalendar = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="3" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Base>
+);

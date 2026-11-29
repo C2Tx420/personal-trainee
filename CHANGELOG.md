@@ -27,6 +27,7 @@ The app ships continuously, so releases are named by date. Each one matches an e
   - `src/i18n/i18n.test.ts` fails on Vietnamese UI text outside `t()`, a missing or unused English entry, or mismatched placeholders; `// i18n-ignore` marks lines that must stay Vietnamese.
 
 ### Changed
+- **New look, step 1 (plan 1.1.0 §19 D1).** "Tide" palette (navy `#0d1322`, teal accent `#4fd8c8`) replaces the warm charcoal + orange; one color token per session kind (`--kind-*`, `src/ui/kind.ts`). Big numbers (set steppers, rest and warm-up timers, stat tiles) use Barlow Condensed 700 via `@fontsource/barlow-condensed` (precached woff2), class `.num`; `.tabular` no longer changes the font. Cards are flat (blur only on header, tab bar, sheets). App icon, splash and manifest colors follow. More icons in `src/ui/icons.tsx`. Charts' `var(--line)` now resolves (it was never defined).
 - **Personal data out of the repo.** The seed profile, goals and InBody are sample values; the hosted DB keeps the real ones (`0600` already ran there). The coach's profile and one-off notes moved to the gitignored `coach/CLAUDE.local.md`.
 - **Goal line from the first weigh-in.** The weight chart and the Today goal bar start from the first logged weight instead of a hard-coded value; kcal estimates before any weigh-in use `DEFAULT_BODY_WEIGHT_KG` (70).
 - **README for a public repo.** English screenshots in `.github/screenshots/` (from the e2e run on sample data), measured test / Lighthouse / bundle numbers, local and hosted setup, the coach workflow. MIT `LICENSE`.
