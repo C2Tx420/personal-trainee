@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import { MIN_SCHEMA_VERSION } from '@/lib/version';
 import { Banner, cx, PageBanners } from '@/ui/components';
 import { IconBook, IconDumbbell, IconMore, IconPulse, IconToday } from '@/ui/icons';
+import { UpdatePrompt } from '@/auth/UpdatePrompt';
 import { NotificationPrompt } from './NotificationPrompt';
 import { WhatsNewSheet } from './WhatsNew';
 import { useWhatsNewUnseen } from './whats-new';
@@ -56,6 +57,7 @@ export function AppShell() {
       <WhatsNewSheet blocked={!!inProgress.data || loc.pathname.startsWith('/workout') || loc.pathname === '/more/whats-new'} />
       {/* after "Có gì mới" is closed, one sheet at a time */}
       <NotificationPrompt blocked={whatsNew || !!inProgress.data || loc.pathname.startsWith('/workout') || loc.pathname === '/more/reminders'} />
+      <UpdatePrompt keepUnlocked aboveTabBar />
       <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
         <div className="glass-strong mx-auto flex max-w-xl gap-1 rounded-[26px] p-1.5">
           {TABS.map(({ to, label, Icon, end }) => (

@@ -7,9 +7,9 @@ import { takeUpdateUnlock, useSwUpdate } from '@/lib/sw-update';
 import { supabase } from '@/lib/supabase';
 import { Banner, Button, Splash } from '@/ui/components';
 import { IconWifiOff } from '@/ui/icons';
-import { ForceUpdate } from './ForceUpdate';
 import { LoginPage } from './LoginPage';
 import { PinLock } from './PinLock';
+import { UpdatePrompt, UpdatingScreen } from './UpdatePrompt';
 import { t } from '@/i18n';
 
 type AuthCtx = { userId: string; signOut: () => Promise<void> };
@@ -41,7 +41,7 @@ function markBooted(uid: string) {
 
 /**
  * App gate: not signed in → Login; signed in → enter the PIN every time the app opens.
- * A waiting new release is installed first, before the login / PIN screen.
+ * A newer release is only offered (UpdatePrompt); in the app, AppShell shows it.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const online = useOnline();
@@ -94,22 +94,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [session, locked, booted, warm]);
 
   if (!online && (session === undefined || !booted)) return <OfflineScreen />;
-  // global guard: lock the app while a new release is installed — on open / resume (forced), before
-  // the login / PIN, or after a screen change in the app (applying)
-  if (update.applying || update.forced || (update.needRefresh && !update.stalled && (!session || locked))) {
-    return <ForceUpdate keepUnlocked={!!session && !locked} />;
+  if (update.applying) return <UpdatingScreen />;
+  if (session === undefined) return <Splash />;
+  if (!session) {
+    return (
+      <>
+        <LoginPage />
+        <UpdatePrompt keepUnlocked={false} />
+      </>
+    );
   }
-  // first open: hold the login / PIN until the version check settles (≤ 3 s), so the update
-  // screen never replaces them mid-entry
-  if (session === undefined || (!update.entryChecked && (!session || locked))) return <Splash />;
-  if (!session) return <LoginPage />;
   if (locked) {
     return (
-      <PinLock
-        onUnlock={unlock}
-        onLockedOut={signOut}
-        email={session.user.email ?? ''}
-      />
+      <>
+        <PinLock onUnlock={unlock} onLockedOut={signOut} email={session.user.email ?? ''} />
+        <UpdatePrompt keepUnlocked={false} />
+      </>
     );
   }
   if (bootError) {

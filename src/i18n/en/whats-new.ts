@@ -1,6 +1,11 @@
 import type { Dict } from '../util';
 
 export const WHATS_NEW: Dict = {
+  'Màu mới, tự chọn lúc cập nhật': 'New colors, update when you choose',
+  'Bảng màu mới': 'New colors',
+  'Nền xanh navy, màu chính xanh ngọc thay cho cam. Số lớn (kg, số lần, đồng hồ nghỉ, thống kê) dùng font số riêng, dễ đọc hơn khi đang tập. Icon app cũng đổi màu.': 'Navy background with a teal accent instead of orange. Big numbers (kg, reps, rest timer, stats) use their own number font, easier to read mid-workout. The app icon changed color too.',
+  'Cập nhật khi anh muốn': 'Update when you want',
+  'Có bản mới thì app hiện thẻ "Có phiên bản mới" phía dưới, bấm "Cập nhật ngay" mới cài; bấm ✕ để lúc khác. App không còn tự khoá màn để cài. Thẻ không hiện trong lúc tập; nút cập nhật luôn có ở Thêm → Cài đặt & giới thiệu.': 'When a new version is out, a "New version available" card shows at the bottom; it installs only when you tap "Update now", and ✕ leaves it for later. The app no longer locks the screen to install. The card stays hidden during a workout; the update button is always under More → Settings & about.',
   'Ghi bù buổi cầu lông': 'Log a past badminton session',
   'Quên ghi cầu lông?': 'Forgot to log badminton?',
   'Vào "+ Ghi bù", chọn ngày cầu lông chưa ghi: có nút "Ghi buổi cầu lông" để ghi đúng ngày đó (thời lượng, cường độ, khởi động).': 'Open "+ Log past session" and pick a badminton day with nothing logged: the "Log badminton" button logs it on that date (duration, intensity, warm-up).',

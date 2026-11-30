@@ -12,6 +12,16 @@ export type WhatsNewRelease = { id: string; date: string; title: string; plan: s
 
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-11-29',
+    date: '29/11/2026',
+    title: t('Màu mới, tự chọn lúc cập nhật'),
+    plan: 'v2.8',
+    items: [
+      { icon: '🎨', title: t('Bảng màu mới'), body: t('Nền xanh navy, màu chính xanh ngọc thay cho cam. Số lớn (kg, số lần, đồng hồ nghỉ, thống kê) dùng font số riêng, dễ đọc hơn khi đang tập. Icon app cũng đổi màu.') },
+      { icon: '⬆️', title: t('Cập nhật khi anh muốn'), body: t('Có bản mới thì app hiện thẻ "Có phiên bản mới" phía dưới, bấm "Cập nhật ngay" mới cài; bấm ✕ để lúc khác. App không còn tự khoá màn để cài. Thẻ không hiện trong lúc tập; nút cập nhật luôn có ở Thêm → Cài đặt & giới thiệu.'), to: '/more/about' },
+    ],
+  },
+  {
     id: '2026-11-20',
     date: '20/11/2026',
     title: t('Ghi bù buổi cầu lông'),
