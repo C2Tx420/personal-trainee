@@ -1,7 +1,9 @@
-import { type ButtonHTMLAttributes, createContext, type InputHTMLAttributes, type ReactNode, useContext, useEffect } from 'react';
+import { type ButtonHTMLAttributes, type CSSProperties, createContext, type InputHTMLAttributes, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { svgDataUrl } from '@/engine/svg-validate';
-import { IconBack, IconClose } from './icons';
+import type { SessionKind } from '@/engine/schedule';
+import { IconBack, IconChevronRight, IconClose } from './icons';
+import { KIND_COLOR } from './kind';
 import { t } from '@/i18n';
 
 export function cx(...xs: (string | false | null | undefined)[]): string {
@@ -87,12 +89,12 @@ export function Button({ variant = 'secondary', size = 'md', block, className, .
     <button
       {...rest}
       className={cx(
-        'rounded-ctl inline-flex items-center justify-center gap-2 font-semibold transition select-none disabled:opacity-40',
+        'rounded-ctl inline-flex items-center justify-center gap-2 font-semibold transition select-none active:scale-[0.985] disabled:opacity-40 disabled:active:scale-100',
         size === 'sm' && 'h-9 px-3 text-sm',
         size === 'md' && 'h-11 px-4',
         size === 'lg' && 'h-13 px-5 text-lg',
         size === 'xl' && 'h-16 px-6 text-xl',
-        (variant === 'primary' || variant === 'ok') && 'bg-accent text-accent-fg active:brightness-95',
+        (variant === 'primary' || variant === 'ok') && 'bg-accent font-bold text-accent-fg active:brightness-95',
         variant === 'secondary' && 'glass-subtle text-fg active:bg-white/[0.08]',
         variant === 'ghost' && 'text-muted active:bg-white/5',
         variant === 'danger' && 'border border-bad/25 bg-bad-soft text-bad',
@@ -229,29 +231,32 @@ export function Banner({
   children,
   action,
   onClick,
+  icon,
 }: {
   tone?: 'info' | 'warn' | 'bad' | 'ok' | 'accent';
   children: ReactNode;
   action?: ReactNode;
   onClick?: () => void;
+  icon?: ReactNode;
 }) {
   const cls = {
-    info: 'bg-info-soft text-info border-info/20',
-    warn: 'bg-warn-soft text-warn border-warn/20',
-    bad: 'bg-bad-soft text-bad border-bad/20',
-    ok: 'bg-ok-soft text-ok border-ok/20',
-    accent: 'bg-accent-soft text-accent border-accent/25',
+    info: 'bg-info-soft text-info ring-info/15',
+    warn: 'bg-warn-soft text-warn ring-warn/20',
+    bad: 'bg-bad-soft text-bad ring-bad/20',
+    ok: 'bg-ok-soft text-ok ring-ok/20',
+    accent: 'bg-accent-soft text-accent ring-accent/25',
   }[tone];
   return (
     <div
       role={onClick ? 'button' : 'status'}
       onClick={onClick}
       className={cx(
-        'rounded-ctl mb-2 flex items-center gap-3 border px-3.5 py-3 text-sm font-medium',
+        'rounded-ctl mb-2 flex items-center gap-3 px-3.5 py-3 text-sm font-medium ring-1 ring-inset',
         cls,
-        onClick && 'cursor-pointer',
+        onClick && 'cursor-pointer active:brightness-110',
       )}
     >
+      {icon && <span className="shrink-0 [&>svg]:size-[18px]">{icon}</span>}
       <div className="min-w-0 flex-1">{children}</div>
       {action}
     </div>
@@ -271,7 +276,7 @@ export function ProgressBar({ value, max, tone = 'accent' }: { value: number; ma
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="rounded-ctl border border-line bg-card-2 px-3 py-2.5">
-      <div className="text-[11px] font-medium tracking-wide text-muted uppercase">{label}</div>
+      <div className="text-xs font-semibold text-muted">{label}</div>
       <div className="num mt-0.5 text-[26px] leading-tight">{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
@@ -326,33 +331,127 @@ export function ErrorBox({ error }: { error: unknown }) {
   return <Banner tone="bad">{error instanceof Error ? error.message : String(error)}</Banner>;
 }
 
-/** Glass bottom sheet. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHEET_CLOSE_MS = 200;
+/** Dragged further than this (px) or flicked down → close. */
+const SHEET_DRAG_CLOSE = 90;
+
+/**
+ * Bottom sheet: slides up, swipe the handle / title down (or tap outside, ✕, Esc) to close.
+ * `footer` stays pinned under the scrolling content, for the sheet's main button.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const [drag, setDrag] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const startY = useRef<{ y: number; t: number } | null>(null);
+
+  const requestClose = useCallback(() => {
+    if (leaving) return;
+    if (reducedMotion()) return onClose();
+    setLeaving(true);
+    setTimeout(() => {
+      setLeaving(false);
+      setDrag(0);
+      onClose();
+    }, SHEET_CLOSE_MS);
+  }, [leaving, onClose]);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && requestClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, requestClose]);
+
   if (!open) return null;
+  const dragging = startY.current !== null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className={cx('anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm transition-opacity duration-200', leaving && 'opacity-0')}
+      onClick={requestClose}
+    >
       <div
         role="dialog"
         aria-label={title}
-        className="glass-strong safe-bottom max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[calc(var(--radius-card)+6px)] border-b-0 p-4"
+        className={cx(
+          'glass-strong anim-sheet flex max-h-[88vh] w-full max-w-xl flex-col rounded-t-[calc(var(--radius-card)+6px)] border-b-0',
+          !dragging && 'transition-transform duration-200 ease-out',
+        )}
+        style={{ transform: leaving ? 'translateY(100%)' : drag ? `translateY(${drag}px)` : undefined }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20" />
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-          <button aria-label={t('Đóng')} onClick={onClose} className="glass-subtle grid size-9 place-items-center rounded-full text-muted">
-            <IconClose className="size-4" />
-          </button>
+        <div
+          className="shrink-0 touch-none px-4 pt-2.5 select-none"
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            startY.current = { y: e.clientY, t: Date.now() };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => startY.current && setDrag(Math.max(0, e.clientY - startY.current.y))}
+          onPointerUp={(e) => {
+            const s = startY.current;
+            startY.current = null;
+            if (!s) return;
+            const dy = e.clientY - s.y;
+            const flick = dy > 30 && dy / Math.max(1, Date.now() - s.t) > 0.6;
+            if (dy > SHEET_DRAG_CLOSE || flick) requestClose();
+            else setDrag(0);
+          }}
+          onPointerCancel={() => {
+            startY.current = null;
+            setDrag(0);
+          }}
+        >
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20" />
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="min-w-0 text-lg font-bold tracking-tight">{title}</h2>
+            <IconButton label={t('Đóng')} onClick={requestClose}>
+              <IconClose className="size-4" />
+            </IconButton>
+          </div>
         </div>
-        {children}
+        <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain px-4', !footer && 'safe-bottom')}>{children}</div>
+        {footer && <div className="safe-bottom shrink-0 border-t border-line px-4 pt-3">{footer}</div>}
       </div>
     </div>
+  );
+}
+
+export type SheetAction = { label: string; icon?: ReactNode; sub?: string; tone?: 'bad'; disabled?: boolean; onClick: () => void };
+
+/** List of actions in a sheet (⋯ menus, the + button). Picking one closes the sheet first. */
+export function ActionSheet({ open, onClose, title, actions }: { open: boolean; onClose: () => void; title: string; actions: SheetAction[] }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <ListGroup>
+        {actions.map((a) => (
+          <ListRow
+            key={a.label}
+            icon={a.icon}
+            title={<span className={cx(a.tone === 'bad' && 'text-bad')}>{a.label}</span>}
+            sub={a.sub}
+            disabled={a.disabled}
+            chevron={false}
+            onClick={() => {
+              onClose();
+              a.onClick();
+            }}
+          />
+        ))}
+      </ListGroup>
+    </Sheet>
   );
 }
 
@@ -422,4 +521,176 @@ export function ExerciseImg({ svg, name, className }: { svg: string | null | und
     );
   }
   return <img src={svgDataUrl(forceDarkSvg(svg))} alt={t('Hình minh hoạ: {name}', { name })} className={cx(frame, hasWidth(className) ? '' : 'w-full', className)} />;
+}
+
+// ───────────────────────── Surfaces (plan 1.1.0 §19.2–19.3)
+
+/** Round icon-only button; `label` is the accessible name. */
+export function IconButton({
+  label,
+  children,
+  onClick,
+  variant = 'subtle',
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  onClick?: () => void;
+  variant?: 'subtle' | 'ghost' | 'accent';
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cx(
+        'grid size-9 shrink-0 place-items-center rounded-full transition active:scale-95',
+        variant === 'subtle' && 'glass-subtle text-muted active:text-fg',
+        variant === 'ghost' && 'text-muted active:bg-white/5',
+        variant === 'accent' && 'bg-accent text-accent-fg',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** iOS-style group of rows sharing one card (settings, menus, short lists). */
+export function ListGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('glass rounded-card mb-3 divide-y divide-line overflow-hidden', className)}>{children}</div>;
+}
+
+export function ListRow({
+  icon,
+  title,
+  sub,
+  right,
+  kind,
+  onClick,
+  chevron = !!onClick,
+  disabled,
+}: {
+  icon?: ReactNode;
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+  /** colored bar on the left for a session kind */
+  kind?: SessionKind | null;
+  onClick?: () => void;
+  chevron?: boolean;
+  disabled?: boolean;
+}) {
+  const body = (
+    <>
+      {kind && <span className="w-1 self-stretch rounded-full" style={{ background: KIND_COLOR[kind] }} aria-hidden />}
+      {icon && <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-card-2 text-muted [&>svg]:size-[18px]">{icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {sub && <span className="block text-[13px] text-muted">{sub}</span>}
+      </span>
+      {right}
+      {chevron && <IconChevronRight className="size-4 shrink-0 text-muted" />}
+    </>
+  );
+  const cls = 'flex w-full items-center gap-3 px-3.5 py-3 text-left';
+  return onClick ? (
+    <button type="button" disabled={disabled} onClick={onClick} className={cx(cls, 'active:bg-white/[0.04] disabled:opacity-40')}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/**
+ * Main button pinned to the bottom of the screen (over the safe area). Leaves a spacer in the
+ * page so the last content is never hidden; `aboveTabBar` on tab pages.
+ */
+export function StickyFooter({ children, aboveTabBar }: { children: ReactNode; aboveTabBar?: boolean }) {
+  return (
+    <>
+      <div className="h-20" aria-hidden />
+      <div
+        className={cx(
+          'fixed inset-x-0 z-30 px-3',
+          aboveTabBar ? 'bottom-[calc(max(env(safe-area-inset-bottom),12px)+4.75rem)]' : 'bottom-0 pb-[max(env(safe-area-inset-bottom),12px)]',
+        )}
+      >
+        <div className="mx-auto max-w-xl">{children}</div>
+      </div>
+    </>
+  );
+}
+
+/** A number that matters (weight, sessions this week): small label, big number, optional unit and note. */
+export function BigStat({ label, value, unit, sub, tone }: { label: ReactNode; value: ReactNode; unit?: string; sub?: ReactNode; tone?: 'ok' | 'warn' | 'bad' }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[13px] font-semibold text-muted">{label}</div>
+      <div className="mt-0.5 flex items-baseline gap-1">
+        <span className="num text-[34px] leading-none">{value}</span>
+        {unit && <span className="text-sm font-medium text-muted">{unit}</span>}
+      </div>
+      {sub && <div className={cx('mt-1 text-[13px]', tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-bad' : 'text-muted')}>{sub}</div>}
+    </div>
+  );
+}
+
+/** Circular progress; children sit in the middle. */
+export function Ring({ value, max, size = 64, stroke = 6, color = 'var(--accent)', children, label }: { value: number; max: number; size?: number; stroke?: number; color?: string; children?: ReactNode; label?: string }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = max <= 0 ? 0 : Math.min(1, Math.max(0, value / max));
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-inset)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct)}
+          className="transition-[stroke-dashoffset] duration-500"
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center">{children}</div>
+    </div>
+  );
+}
+
+/** The one emphasized block of a page, tinted by the session kind. */
+export function Hero({
+  kind,
+  eyebrow,
+  title,
+  meta,
+  children,
+  className,
+}: {
+  kind?: SessionKind | null;
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  /** small text on the right of the title (e.g. "5 bài · ~55′") */
+  meta?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const style = (kind ? { '--k': KIND_COLOR[kind] } : undefined) as CSSProperties | undefined;
+  return (
+    <section className={cx('hero mb-3 p-[18px] pb-3.5', className)} style={style}>
+      {eyebrow && <div className="text-xs font-bold tracking-[0.08em] text-[var(--k,var(--muted))] uppercase">{eyebrow}</div>}
+      <div className="mt-1 mb-1 flex items-baseline justify-between gap-2">
+        <h2 className="min-w-0 text-[30px] leading-[1.08] font-bold tracking-tight">{title}</h2>
+        {meta && <span className="shrink-0 text-sm font-medium whitespace-nowrap text-muted">{meta}</span>}
+      </div>
+      {children}
+    </section>
+  );
 }

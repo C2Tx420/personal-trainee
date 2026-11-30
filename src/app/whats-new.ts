@@ -19,6 +19,7 @@ export const RELEASES: WhatsNewRelease[] = [
     items: [
       { icon: '🎨', title: t('Bảng màu mới'), body: t('Nền xanh navy, màu chính xanh ngọc thay cho cam. Số lớn (kg, số lần, đồng hồ nghỉ, thống kê) dùng font số riêng, dễ đọc hơn khi đang tập. Icon app cũng đổi màu.') },
       { icon: '⬆️', title: t('Cập nhật khi anh muốn'), body: t('Có bản mới thì app hiện thẻ "Có phiên bản mới" phía dưới, bấm "Cập nhật ngay" mới cài; bấm ✕ để lúc khác. App không còn tự khoá màn để cài. Thẻ không hiện trong lúc tập; nút cập nhật luôn có ở Thêm → Cài đặt & giới thiệu.'), to: '/more/about' },
+      { icon: '👇', title: t('Vuốt xuống để đóng'), body: t('Các bảng trượt từ dưới lên (sửa hiệp, xác nhận xoá…) giờ vuốt thanh trên cùng xuống là đóng, khỏi phải với nút ✕.') },
     ],
   },
   {

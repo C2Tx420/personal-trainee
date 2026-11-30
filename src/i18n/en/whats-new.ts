@@ -1,6 +1,8 @@
 import type { Dict } from '../util';
 
 export const WHATS_NEW: Dict = {
+  'Vuốt xuống để đóng': 'Swipe down to close',
+  'Các bảng trượt từ dưới lên (sửa hiệp, xác nhận xoá…) giờ vuốt thanh trên cùng xuống là đóng, khỏi phải với nút ✕.': 'Sheets that slide up from the bottom (edit a set, confirm a delete…) now close when you swipe their top bar down, no need to reach for ✕.',
   'Màu mới, tự chọn lúc cập nhật': 'New colors, update when you choose',
   'Bảng màu mới': 'New colors',
   'Nền xanh navy, màu chính xanh ngọc thay cho cam. Số lớn (kg, số lần, đồng hồ nghỉ, thống kê) dùng font số riêng, dễ đọc hơn khi đang tập. Icon app cũng đổi màu.': 'Navy background with a teal accent instead of orange. Big numbers (kg, reps, rest timer, stats) use their own number font, easier to read mid-workout. The app icon changed color too.',

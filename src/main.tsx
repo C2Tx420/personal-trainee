@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/700.css';
 import './index.css';
 import { getLocale } from './i18n';
 import { router } from './router';
+import { ToastProvider } from './ui/toast';
 
 document.documentElement.lang = getLocale();
 startSwUpdates();
@@ -30,9 +31,11 @@ window.addEventListener('vite:preloadError', (e) => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AuthGate>
-        <RouterProvider router={router} />
-      </AuthGate>
+      <ToastProvider>
+        <AuthGate>
+          <RouterProvider router={router} />
+        </AuthGate>
+      </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

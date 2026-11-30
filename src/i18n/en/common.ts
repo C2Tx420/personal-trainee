@@ -15,4 +15,9 @@ export const COMMON: Dict = {
   "Không gửi được thông báo thử": "Couldn't send the test notification",
   "Không tạo được link ảnh": "Couldn't create the photo link",
   "File sao lưu không đúng định dạng pt-backup/1": "The backup file is not in pt-backup/1 format",
+  "đã tập": "done",
+  "đã nghỉ": "skipped",
+  "chưa ghi": "not logged",
+  "theo lịch": "planned",
+  "ngày nghỉ": "rest day",
 };

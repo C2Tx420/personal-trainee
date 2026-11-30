@@ -162,3 +162,36 @@ export function liftOptionsFor(content: PlanContent, date: IsoDate, today: IsoDa
   const legsBlocked = weekdayOf(date) === 'sun' || badmintonOn(addDays(date, -1)) || badmintonOn(addDays(date, 1));
   return legsBlocked ? kinds.filter((k) => k !== 'legs') : kinds;
 }
+
+export type WeekDayState = 'done' | 'in_progress' | 'skipped' | 'missed' | 'planned' | 'rest';
+export type WeekDay = {
+  date: IsoDate;
+  isToday: boolean;
+  /** What the schedule asked for (lifting template or badminton), null on rest / optional days. */
+  scheduled: SessionKind | null;
+  /** The kind to color the day with: what was done (or is in progress), else the scheduled kind. */
+  kind: SessionKind | null;
+  state: WeekDayState;
+  /** Completed sessions that day beyond the first (e.g. a walk on top of Push). */
+  extra: number;
+};
+export type WeekSession = { session_date: IsoDate; kind: SessionKind; status: 'in_progress' | 'completed' | 'abandoned' | 'skipped' };
+
+/** Seven days Mon–Sun from `monday` for the week strip on Today / Training. */
+export function weekStrip(content: PlanContent, monday: IsoDate, today: IsoDate, sessions: WeekSession[]): WeekDay[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const scheduled = scheduledKindOn(content, date);
+    const onDay = sessions.filter((s) => s.session_date === date);
+    const done = onDay.filter((s) => s.status === 'completed');
+    // the scheduled kind first, so a swap-free day colors by its own plan
+    done.sort((a, b) => Number(b.kind === scheduled) - Number(a.kind === scheduled));
+    const running = onDay.find((s) => s.status === 'in_progress');
+    const base = { date, isToday: date === today, scheduled };
+    if (running) return { ...base, kind: running.kind, state: 'in_progress', extra: done.length };
+    if (done.length) return { ...base, kind: done[0].kind, state: 'done', extra: done.length - 1 };
+    if (scheduled && onDay.some((s) => s.kind === scheduled)) return { ...base, kind: scheduled, state: 'skipped', extra: 0 };
+    if (scheduled) return { ...base, kind: scheduled, state: date < today ? 'missed' : 'planned', extra: 0 };
+    return { ...base, kind: null, state: 'rest', extra: 0 };
+  });
+}

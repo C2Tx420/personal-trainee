@@ -9,7 +9,7 @@ import { legsBadmintonAdjacency, parsePlanContent, planContentSchema, validatePl
 import { kgDeviates, prefillKg, progressionHint } from './progression';
 import { bodyChange, personalRecords, strengthChanges } from './progress';
 import { dueReminders, DEFAULT_REMINDERS } from './reminders';
-import { actualLegsBadmintonConflicts, dayPlanFor, liftOptionsFor, replacedNote, scheduledOpenOn, lightenTemplate, restDayOptions, templateFor, templateForKind, templateKeyOf } from './schedule';
+import { actualLegsBadmintonConflicts, dayPlanFor, liftOptionsFor, replacedNote, scheduledOpenOn, lightenTemplate, restDayOptions, templateFor, templateForKind, templateKeyOf, weekStrip } from './schedule';
 import { kgToLb, lbToKg, pinsAround, roundLoad, stackStep } from './stack';
 import { exactMatch, searchExercises, suggestSubstitutes } from './substitutions';
 import { validateSvg } from './svg-validate';
@@ -373,5 +373,37 @@ describe('kỷ lục + tiến độ', () => {
     );
     expect(two.weight).toEqual({ firstWeek: '2026-10-26', firstAvg: 80.85, lastAvg: 80.2, delta: -0.6, weeks: 2 });
     expect(two.waist).toEqual({ firstDate: '2026-10-26', first: 95, last: 93.5, delta: -1.5 });
+  });
+});
+
+describe('weekStrip', () => {
+  const plan = parsePlanContent(PLAN_V1);
+  const mon = '2026-10-26';
+  const s = (session_date: string, kind: SessionRow['kind'], status: SessionRow['status']) => ({ session_date, kind, status });
+
+  it('7 ngày T2→CN, đánh dấu hôm nay, ngày nghỉ không có loại buổi', () => {
+    const w = weekStrip(plan, mon, '2026-10-28', []);
+    expect(w.map((d) => d.date)).toEqual(Array.from({ length: 7 }, (_, i) => addDays(mon, i)));
+    expect(w.filter((d) => d.isToday).map((d) => d.date)).toEqual(['2026-10-28']);
+    expect(w[2]).toMatchObject({ scheduled: null, kind: null, state: 'rest' });
+  });
+
+  it('đã tập / bỏ lỡ / bỏ buổi / sắp tới', () => {
+    const w = weekStrip(plan, mon, '2026-10-30', [s(mon, 'push', 'completed'), s('2026-10-29', 'badminton', 'skipped')]);
+    expect(w[0]).toMatchObject({ kind: 'push', state: 'done', extra: 0 });
+    expect(w[1]).toMatchObject({ kind: 'pull', state: 'missed' });
+    expect(w[3]).toMatchObject({ kind: 'badminton', state: 'skipped' });
+    expect(w[5]).toMatchObject({ kind: 'legs', state: 'planned' });
+  });
+
+  it('đổi buổi: tô theo buổi đã tập; buổi theo lịch bị ghi nghỉ không thắng buổi đã tập', () => {
+    const w = weekStrip(plan, mon, '2026-10-30', [s('2026-10-27', 'pull', 'skipped'), s('2026-10-27', 'upper', 'completed')]);
+    expect(w[1]).toMatchObject({ scheduled: 'pull', kind: 'upper', state: 'done' });
+  });
+
+  it('buổi đang dở thắng, ngày nghỉ có đi bộ thêm vẫn tính là đã tập', () => {
+    const w = weekStrip(plan, mon, '2026-10-28', [s(mon, 'push', 'completed'), s(mon, 'walk', 'completed'), s('2026-10-28', 'zone2', 'in_progress')]);
+    expect(w[0]).toMatchObject({ kind: 'push', state: 'done', extra: 1 });
+    expect(w[2]).toMatchObject({ kind: 'zone2', state: 'in_progress' });
   });
 });
