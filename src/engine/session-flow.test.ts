@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_V1 } from '../../scripts/seed/plan-v1';
 import { parsePlanContent } from './plan-schema';
-import { flowProgress, type FlowItem, itemsToMarkDone, nextStep } from './session-flow';
+import { flowProgress, type FlowItem, itemsToMarkDone, markPending, nextStep, type PendingSet, setKey, upsertPending, withPending } from './session-flow';
 import type { SessionItemRow, SetRow } from './types';
 
 const pull = parsePlanContent(PLAN_V1).templates.find((t) => t.key === 'pull')!;
@@ -22,8 +22,8 @@ describe('session-flow', () => {
   it('chưa khởi động → bước khởi động', () => {
     expect(nextStep({ warmup: null, is_backfill: false }, [fi(mkItem(0))], []).type).toBe('warmup');
   });
-  it('bài chưa bắt đầu → màn giới thiệu; đang tập → hiệp làm nóng 1 trước', () => {
-    expect(nextStep(session, [fi(mkItem(0))], [])).toMatchObject({ type: 'intro', order: 1, total: 1 });
+  it('bài chưa bắt đầu → vào thẳng hiệp làm nóng 1 (không có bước "Bắt đầu bài")', () => {
+    expect(nextStep(session, [fi(mkItem(0))], [])).toMatchObject({ type: 'set', order: 1, total: 1, planned: { setType: 'warmup', index: 1 } });
     const s = nextStep(session, [fi(mkItem(0, { status: 'in_progress' }))], []);
     expect(s).toMatchObject({ type: 'set', planned: { setType: 'warmup', index: 1, targetKg: 25 } });
   });
@@ -37,12 +37,12 @@ describe('session-flow', () => {
     const sets = [done('i0', 'warmup', 1), done('i0', 'warmup', 2), done('i0', 'working', 1), done('i0', 'working', 2), done('i0', 'working', 3)];
     expect(itemsToMarkDone([fi(it0)], sets)).toEqual(['i0']);
     const s = nextStep(session, [fi({ ...it0, status: 'done' }), fi(mkItem(1))], sets);
-    expect(s).toMatchObject({ type: 'intro', order: 2 });
+    expect(s).toMatchObject({ type: 'set', order: 2, item: { id: 'i1' }, planned: { setType: 'warmup', index: 1 } });
   });
   it('"Để sau" đưa bài xuống cuối; "Bỏ bài" bị loại khỏi luồng', () => {
     const items = [fi(mkItem(0, { deferred: true })), fi(mkItem(1)), fi(mkItem(2, { status: 'skipped' }))];
     const s = nextStep(session, items, []);
-    expect(s).toMatchObject({ type: 'intro', item: { id: 'i1' }, order: 1, total: 2 });
+    expect(s).toMatchObject({ type: 'set', item: { id: 'i1' }, order: 1, total: 2 });
   });
   it('tiếp tục từ dữ liệu DB: đúng bài, đúng hiệp; hết bài → tổng kết', () => {
     const items = [fi(mkItem(0, { status: 'done' })), fi(mkItem(1, { status: 'in_progress' }))];
@@ -53,5 +53,31 @@ describe('session-flow', () => {
   it('tiến độ chỉ đếm hiệp chính, bỏ bài bị bỏ qua', () => {
     const items = [fi(mkItem(0, { status: 'in_progress' })), fi(mkItem(1, { status: 'skipped' }))];
     expect(flowProgress(items, [done('i0', 'warmup', 1), done('i0', 'working', 1)])).toEqual({ done: 1, total: 3 });
+  });
+});
+
+describe('lưu lạc quan', () => {
+  const it0 = mkItem(0, { status: 'in_progress' });
+  const p = (set: SetRow, state: PendingSet['state'] = 'saving'): PendingSet => ({ set, state });
+
+  it('hiệp đang lưu tính là xong ngay → luồng sang hiệp kế', () => {
+    const db = [done('i0', 'warmup', 1)];
+    const merged = withPending(db, [p(done('i0', 'warmup', 2))]);
+    expect(nextStep(session, [fi(it0)], merged)).toMatchObject({ planned: { setType: 'working', index: 1 } });
+  });
+  it('hiệp đang lưu thay hàng DB cùng ô (sửa / thử lại), không nhân đôi', () => {
+    const db = [done('i0', 'warmup', 1, { reps: 8 })];
+    const merged = withPending(db, [p(done('i0', 'warmup', 1, { id: 'tmp', reps: 12 }))]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: 'tmp', reps: 12 });
+  });
+  it('lỗi → giữ số, đánh dấu failed; thử lại thay bản cũ; lưu xong → bỏ khỏi danh sách chờ', () => {
+    const s1 = done('i0', 'working', 1);
+    let pending = upsertPending([], p(s1));
+    pending = markPending(pending, setKey(s1), 'failed');
+    expect(pending).toEqual([{ set: s1, state: 'failed' }]);
+    pending = upsertPending(pending, p({ ...s1, reps: 9 }));
+    expect(pending).toEqual([{ set: { ...s1, reps: 9 }, state: 'saving' }]);
+    expect(markPending(pending, setKey(s1), 'saved')).toEqual([]);
   });
 });

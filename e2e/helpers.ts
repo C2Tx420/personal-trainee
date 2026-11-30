@@ -40,10 +40,9 @@ export async function skipRest(page: Page) {
   await expect(timer).toBeHidden();
 }
 
-/** Tap "Xong hiệp", then skip the rest. */
+/** Tap "Xong hiệp · …" / "Xong làm nóng · …" (saved in the background), then skip the rest. */
 export async function completeSet(page: Page) {
-  await page.getByRole('button', { name: 'Xong hiệp' }).click();
-  await expect(page.getByRole('button', { name: 'Đang lưu…' })).toBeHidden();
+  await page.getByRole('button', { name: /^Xong (hiệp|làm nóng) · / }).click();
   await skipRest(page);
 }
 

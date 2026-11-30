@@ -7,7 +7,7 @@ import { isLbStack, kgToLb, pinsAround, stackStep } from '@/engine/stack';
 import { type ExerciseRow, type Feel, FEEL_LABEL, KG_CHANGE_LABEL, type KgChangeReason, type SessionItemRow, type SetRow } from '@/engine/types';
 import { type PlannedSet, setLabel } from '@/engine/warmup';
 import { t } from '@/i18n';
-import { Button, Chip, cx, Input, Stepper } from '@/ui/components';
+import { Button, Chip, cx, Input, Stepper, StickyFooter } from '@/ui/components';
 import { IconNote } from '@/ui/icons';
 import { fmtKg } from '../shared';
 
@@ -27,7 +27,9 @@ export function SetCard({
   lastSet,
   history = [],
   onSave,
-  saveLabel = t('Xong hiệp'),
+  saveLabel,
+  sticky,
+  saveHidden,
 }: {
   item: SessionItemRow;
   exercise: ExerciseRow;
@@ -40,8 +42,13 @@ export function SetCard({
   lastSet?: SetRow | null;
   /** earlier working sets of this exercise (other sessions) — for the typo guard */
   history?: SetRow[];
-  onSave: (s: SetInput) => Promise<void>;
+  onSave: (s: SetInput) => Promise<void> | void;
+  /** fixed label (editing a logged set); default "Xong hiệp · 40×12" */
   saveLabel?: string;
+  /** the save button sticks to the bottom of the screen (workout flow) */
+  sticky?: boolean;
+  /** hide the save button (rest dock is showing) */
+  saveHidden?: boolean;
 }) {
   const timeBased = item.target.unit === 'seconds';
   const [kg, setKg] = useState<number | null>(existing?.weight_kg ?? initialKg);
@@ -107,6 +114,14 @@ export function SetCard({
       setBusy(false);
     }
   }
+
+  const preview = timeBased ? `${reps ?? '?'}s` : formatSet({ weight_kg: kg, reps, seconds: null });
+  const label = saveLabel ?? `${planned.setType === 'warmup' ? t('Xong làm nóng') : t('Xong hiệp')} · ${preview}`;
+  const saveButton = (
+    <Button variant="primary" size="xl" block className={cx(!sticky && 'mt-4')} disabled={busy} onClick={() => void save()}>
+      {busy ? t('Đang lưu…') : label}
+    </Button>
+  );
 
   return (
     <div className={cx('glass rounded-card p-4', planned.setType === 'working' && 'border-accent/45')}>
@@ -231,9 +246,8 @@ export function SetCard({
         </div>
       )}
       {error && <p className="mt-2 rounded-ctl border border-bad/25 bg-bad-soft p-2.5 text-sm text-bad">{error}</p>}
-      <Button variant={planned.setType === 'warmup' ? 'secondary' : 'primary'} size="xl" block className="mt-4" disabled={busy} onClick={() => void save()}>
-        {busy ? t('Đang lưu…') : saveLabel}
-      </Button>
+      {!sticky && saveButton}
+      {sticky && !saveHidden && <StickyFooter spacer={false}>{saveButton}</StickyFooter>}
     </div>
   );
 }

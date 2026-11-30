@@ -4,7 +4,7 @@ import type { TemplateWarmup } from '@/engine/plan-schema';
 import type { ExerciseRow } from '@/engine/types';
 import { t } from '@/i18n';
 import { beep, useNow } from '@/lib/hooks';
-import { Button, Card, ExerciseImg, Field, Input } from '@/ui/components';
+import { Button, Card, cx, ExerciseImg, Field, Input, Ring, StickyFooter } from '@/ui/components';
 import { fmtKg } from '../shared';
 
 /** ② Warm-up: light cardio timer + joint checklist (§4.8). */
@@ -64,17 +64,25 @@ export function WarmupStep({
       <h2 className="mb-3 text-[26px] font-bold tracking-tight">{t('Khởi động')}</h2>
       {warmup?.cardio && (
         <Card>
-          <ExerciseImg svg={cardioExercise?.illustration_svg} name={cardioExercise?.name ?? ''} className="mb-3" />
-          <div className="mb-1 font-semibold">{cardioExercise?.name ?? warmup.cardio.exercise}</div>
-          <div className="mb-3 text-sm text-muted">
-            {t('{min} phút · {from}–{to} km/h', {
-              min: plannedMin,
-              from: fmtKg(warmup.cardio.speed_kmh_min),
-              to: fmtKg(warmup.cardio.speed_kmh_max),
-            })}
+          <div className="mb-3 flex items-center gap-3">
+            <ExerciseImg svg={cardioExercise?.illustration_svg} name={cardioExercise?.name ?? ''} className="w-20 shrink-0" />
+            <div className="min-w-0">
+              <div className="font-semibold">{cardioExercise?.name ?? warmup.cardio.exercise}</div>
+              <div className="text-sm text-muted">
+                {t('{min} phút · {from}–{to} km/h', {
+                  min: plannedMin,
+                  from: fmtKg(warmup.cardio.speed_kmh_min),
+                  to: fmtKg(warmup.cardio.speed_kmh_max),
+                })}
+              </div>
+            </div>
           </div>
-          <div className="num text-accent mb-4 text-center text-8xl leading-none" aria-label={t('Đồng hồ khởi động')}>
-            {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
+          <div className="mb-4 grid place-items-center">
+            <Ring value={left} max={plannedMin * 60_000} size={200} stroke={9} color={endAt && left === 0 ? 'var(--ok)' : 'var(--accent)'}>
+              <span className={cx('num text-[64px] leading-none', !!endAt && left === 0 && 'text-ok')} aria-label={t('Đồng hồ khởi động')}>
+                {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
+              </span>
+            </Ring>
           </div>
           {endAt === null ? (
             <Button variant="primary" block size="lg" onClick={() => setEndAt(Date.now() + plannedMin * 60_000)}>
@@ -106,12 +114,14 @@ export function WarmupStep({
           </label>
         </Card>
       )}
-      <Button variant="primary" size="xl" block disabled={busy} onClick={() => void finish(false)}>
-        {t('Tiếp →')}
-      </Button>
-      <Button variant="ghost" block className="mt-2" disabled={busy} onClick={() => void finish(true)}>
+      <Button variant="ghost" block disabled={busy} onClick={() => void finish(true)}>
         {t('Bỏ qua khởi động')}
       </Button>
+      <StickyFooter>
+        <Button variant="primary" size="xl" block disabled={busy} onClick={() => void finish(false)}>
+          {t('Tiếp →')}
+        </Button>
+      </StickyFooter>
     </div>
   );
 }

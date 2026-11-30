@@ -606,12 +606,13 @@ export function ListRow({
 
 /**
  * Main button pinned to the bottom of the screen (over the safe area). Leaves a spacer in the
- * page so the last content is never hidden; `aboveTabBar` on tab pages.
+ * page so the last content is never hidden (`spacer={false}` when the page pads itself);
+ * `aboveTabBar` on tab pages.
  */
-export function StickyFooter({ children, aboveTabBar }: { children: ReactNode; aboveTabBar?: boolean }) {
+export function StickyFooter({ children, aboveTabBar, spacer = true }: { children: ReactNode; aboveTabBar?: boolean; spacer?: boolean }) {
   return (
     <>
-      <div className="h-20" aria-hidden />
+      {spacer && <div className="h-20" aria-hidden />}
       <div
         className={cx(
           'fixed inset-x-0 z-30 px-3',

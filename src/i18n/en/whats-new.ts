@@ -1,6 +1,15 @@
 import type { Dict } from '../util';
 
 export const WHATS_NEW: Dict = {
+  'Màn tập gọn hơn, không phải chờ lưu': 'A leaner workout screen, no waiting to save',
+  'Vào thẳng hiệp đầu': 'Straight to the first set',
+  'Bỏ bước "Bắt đầu bài". Thẻ hiệp nằm ngay dưới tên bài, nút "Xong hiệp · 40×12" dính đáy màn nên không phải cuộn. Chạm hình bài hoặc ⓘ để xem cách tập và ghi chú coach.': 'The "Start exercise" step is gone. The set card sits right under the exercise name and the "Set done · 40×12" button stays at the bottom, so no scrolling. Tap the picture or ⓘ for technique and the coach note.',
+  'Bấm là xong, lưu ở nền': 'Tap and move on, it saves in the background',
+  'Bấm "Xong hiệp" là đồng hồ nghỉ chạy ngay, app lưu ở nền. Mạng yếu không lưu được thì chấm hiệp đỏ lên kèm nút "Thử lại", số đã nhập vẫn giữ; còn hiệp chưa lưu thì chưa kết thúc buổi được.': 'Tap "Set done" and the rest timer starts at once while the app saves in the background. If a weak connection makes a save fail, that set\'s dot turns red with a "Try again" button and your numbers are kept; the session can\'t be finished while a set is unsaved.',
+  'Đồng hồ nghỉ ở dưới màn': 'Rest timer at the bottom',
+  'Đồng hồ nghỉ thu xuống đáy màn với −15s / +15s / Bỏ qua; hiệp tiếp vẫn chỉnh được ở trên trong lúc nghỉ. Chạm vòng đồng hồ để phóng to.': 'The rest timer docks at the bottom with −15s / +15s / Skip; you can still adjust the next set above while resting. Tap the ring to make it full screen.',
+  'Bỏ bài ở menu ⋯': 'Skip exercise lives in ⋯',
+  '"Bỏ bài" không còn nằm sát ngón cái — vào ⋯ cùng "Thêm bài", "Danh sách bài", "Kết thúc buổi". Mỗi hiệp là một chấm: chạm để sửa, 🏆 là kỷ lục.': '"Skip exercise" is no longer right under your thumb: it is in ⋯ with "Add exercise", "Exercise list" and "Finish session". Each set is a dot: tap to edit, 🏆 marks a record.',
   'Vuốt xuống để đóng': 'Swipe down to close',
   'Các bảng trượt từ dưới lên (sửa hiệp, xác nhận xoá…) giờ vuốt thanh trên cùng xuống là đóng, khỏi phải với nút ✕.': 'Sheets that slide up from the bottom (edit a set, confirm a delete…) now close when you swipe their top bar down, no need to reach for ✕.',
   'Màu mới, tự chọn lúc cập nhật': 'New colors, update when you choose',

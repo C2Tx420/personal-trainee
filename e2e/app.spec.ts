@@ -58,7 +58,7 @@ test('02 Hôm nay (luôn giao diện tối, kể cả khi máy để chế độ
   // first open after an update: "Có gì mới" once per device
   const news = page.getByRole('dialog', { name: 'Có gì mới' });
   await expect(news).toBeVisible();
-  await expect(news.getByText('Chọn ngôn ngữ', { exact: true })).toBeVisible();
+  await expect(news.getByText('Vào thẳng hiệp đầu', { exact: true })).toBeVisible(); // first item of the newest release
   await shot(page, '03b-whats-new', 'Có gì mới — hiện 1 lần sau mỗi bản cập nhật');
   await news.getByRole('button', { name: 'Đã hiểu' }).click();
   await expect(news).toBeHidden();
@@ -73,8 +73,8 @@ test('02 Hôm nay (luôn giao diện tối, kể cả khi máy để chế độ
   await expect(page.getByText(/Còn 59 ngày/)).toBeVisible();
   await expect(page.getByText('Tiến độ từ 26/10')).toBeVisible();
   await expect(page.getByTestId('progress-card')).toContainText('mỗi bài tập 2 buổi là so được');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(20, 18, 17)');
-  await shot(page, '04-today', 'Hôm nay — buổi Pull, khởi động, đếm ngược mốc Noel (theme kiểu Crouton)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(13, 19, 34)');
+  await shot(page, '04-today', 'Hôm nay — buổi Pull, khởi động, đếm ngược mốc Noel (bảng màu Tide)');
 
   // skip the day with a reason, then undo
   await page.getByRole('button', { name: 'Nghỉ buổi này' }).click();
@@ -121,19 +121,26 @@ test('04 luồng tập Pull: khởi động → làm nóng → đổi kg → ti�
   await shot(page, '08-warmup', 'Bước khởi động: đồng hồ đi bộ 10′ + khớp');
   await page.getByRole('button', { name: 'Tiếp →' }).click();
 
+  // no "Bắt đầu bài" step: straight to the first set
   await expect(page.getByRole('heading', { name: 'Cable Lat Pulldown' })).toBeVisible();
-  await shot(page, '09-intro', 'Màn giới thiệu bài 1/5 — hình, mục tiêu, coach note');
-  await page.getByRole('button', { name: 'Bắt đầu bài' }).click();
   await expect(page.getByText('Làm nóng 1', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'kg', exact: true })).toHaveValue('25');
-  await shot(page, '10-set-warmup', 'Hiệp làm nóng 1 — 25kg × 10 (nút −/+ to)');
-  await page.getByRole('button', { name: 'Xong hiệp' }).click();
+  await shot(page, '10-set-warmup', 'Hiệp làm nóng 1 — thẻ hiệp ngay dưới tên bài, "Xong làm nóng · 25×10" dính đáy');
+  await page.getByRole('button', { name: 'Cách tập' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Cable Lat Pulldown' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).click();
+  await page.getByRole('button', { name: 'Xong làm nóng · 25×10' }).click();
+  // the rest dock shows at once (saved in the background); the next set is editable above it
   await expect(page.getByRole('timer', { name: 'Đồng hồ nghỉ' })).toBeVisible();
-  await shot(page, '11-rest', 'Đồng hồ nghỉ toàn màn + xem trước hiệp tiếp');
+  await expect(page.getByText('Làm nóng 2', { exact: true })).toBeVisible();
+  await page.getByRole('timer').getByRole('button', { name: '+15s' }).click();
+  await shot(page, '11-rest', 'Đồng hồ nghỉ dạng dock: −15s / +15s / Bỏ qua, hiệp tiếp chỉnh được ở trên');
   await skipRest(page);
   await completeSet(page); // warm-up 2
 
-  // Reload mid-session → PIN lock → resumes at working set 1
+  // Reload mid-session (once the saves landed) → PIN lock → resumes at working set 1
+  await expect(page.getByRole('button', { name: /Làm nóng 2: / })).not.toHaveClass(/animate-pulse/);
+  await page.waitForLoadState('networkidle');
   await page.reload();
   await enterPin(page, E2E_PIN);
   await expect(page.getByText('Hiệp chính 1/3', { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -173,12 +180,12 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
   await shot(page, '15-overview', 'Danh sách bài: xong / đang / để sau / đã đổi');
   await page.getByRole('button', { name: 'Đóng' }).click();
 
-  await page.getByRole('button', { name: 'Bỏ bài', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Bỏ bài', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Máy bận lâu' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bỏ bài', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Cable Face Pull' })).toBeVisible();
-  await page.getByRole('button', { name: 'Bắt đầu bài' }).click();
   await page.getByRole('button', { name: 'Vừa', exact: true }).click();
   await page.getByRole('button', { name: 'Ghi chú hiệp' }).click();
   await page.getByPlaceholder('Ghi chú hiệp (vd. đau vai trái)').fill('hơi mỏi vai sau');
@@ -187,7 +194,6 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
   await completeSet(page);
 
   await expect(page.getByRole('heading', { name: 'Machine Biceps Curl' })).toBeVisible();
-  await page.getByRole('button', { name: 'Bắt đầu bài' }).click();
   // lb stack: one tap on a pin, −/+ go pin to pin
   const kg = page.getByRole('textbox', { name: 'kg', exact: true });
   await page.getByTestId('lb-pins').getByRole('button', { name: /^40 lb/ }).click();
@@ -202,12 +208,13 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
 
   // the deferred exercise comes back at the end of the session
   await expect(page.getByRole('heading', { name: 'Máy chèo ngồi Impulse' })).toBeVisible();
-  await page.getByRole('button', { name: 'Bắt đầu bài' }).click();
   for (let i = 0; i < 5; i++) await completeSet(page);
 });
 
 test('06 tổng kết + chi tiết buổi', async () => {
   await expect(page.getByRole('heading', { name: 'Tổng kết buổi' })).toBeVisible();
+  // plan deviations are folded under one line
+  await page.getByText(/^Khác kế hoạch: 1 đổi bài · 6 hiệp đổi kg/).click();
   await expect(page.getByText(/Chest-Supported Machine Row → /)).toBeVisible();
   await expect(page.getByText(/kế hoạch 35kg → thực tế/)).toHaveCount(3);
   await page.getByLabel('Cảm nhận sau buổi').fill('Hơi mệt, ngủ 6 tiếng');
@@ -564,10 +571,10 @@ test('13 README screenshots (English UI)', async () => {
   await page.getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: 'Start timer' }).click();
   await page.getByRole('button', { name: 'Next →' }).click();
-  await page.getByRole('button', { name: 'Start exercise' }).click();
-  await expect(page.getByRole('button', { name: 'Set done' })).toBeVisible();
+  const done = page.getByRole('button', { name: /^(Set|Warm-up) done · / });
+  await expect(done).toBeVisible();
   await snap('set');
-  await page.getByRole('button', { name: 'Set done' }).click();
+  await done.click();
   await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible();
   await snap('rest');
   await page.getByRole('timer', { name: 'Rest timer' }).getByRole('button', { name: 'Skip' }).click();

@@ -20,7 +20,6 @@ export type FlowItem = {
 
 export type FlowStep =
   | { type: 'warmup' }
-  | { type: 'intro'; item: SessionItemRow; order: number; total: number }
   | {
       type: 'set';
       item: SessionItemRow;
@@ -61,7 +60,7 @@ export function nextStep(session: Pick<SessionRow, 'warmup' | 'is_backfill'>, it
     if (fi.item.status === 'done' || fi.item.status === 'partial') continue;
     const remaining = remainingSets(fi, sets);
     if (remaining.length === 0) continue;
-    if (fi.item.status === 'pending') return { type: 'intro', item: fi.item, order: i + 1, total };
+    // a pending exercise opens straight on its first set; it turns in_progress when that set is saved
     return {
       type: 'set',
       item: fi.item,
@@ -102,4 +101,28 @@ export function flowProgress(items: FlowItem[], sets: SetRow[]): { done: number;
     done += planned.filter((p) => isDone(p, sets, fi.item.id)).length;
   }
   return { done, total };
+}
+
+// ── Optimistic save (plan 1.1.0 §19 U5): a set shows as done the moment "Xong hiệp" is tapped,
+// while the request runs in the background. Kept in memory only, never written to the device.
+
+export type PendingSet = { set: SetRow; state: 'saving' | 'failed' };
+
+export const setKey = (s: Pick<SetRow, 'session_item_id' | 'set_type' | 'set_index'>): string => `${s.session_item_id}|${s.set_type}|${s.set_index}`;
+
+/** DB sets with the pending ones laid over them (a pending set replaces the DB row for the same slot). */
+export function withPending(sets: SetRow[], pending: PendingSet[]): SetRow[] {
+  if (pending.length === 0) return sets;
+  const keys = new Set(pending.map((p) => setKey(p.set)));
+  return [...sets.filter((s) => !keys.has(setKey(s))), ...pending.map((p) => p.set)];
+}
+
+/** Add or replace the pending set for a slot (a retry replaces the failed one). */
+export function upsertPending(pending: PendingSet[], next: PendingSet): PendingSet[] {
+  const k = setKey(next.set);
+  return [...pending.filter((p) => setKey(p.set) !== k), next];
+}
+
+export function markPending(pending: PendingSet[], key: string, state: PendingSet['state'] | 'saved'): PendingSet[] {
+  return state === 'saved' ? pending.filter((p) => setKey(p.set) !== key) : pending.map((p) => (setKey(p.set) === key ? { ...p, state } : p));
 }

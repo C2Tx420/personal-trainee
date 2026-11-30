@@ -12,6 +12,18 @@ export type WhatsNewRelease = { id: string; date: string; title: string; plan: s
 
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-11-30',
+    date: '30/11/2026',
+    title: t('Màn tập gọn hơn, không phải chờ lưu'),
+    plan: 'v2.8',
+    items: [
+      { icon: '▶️', title: t('Vào thẳng hiệp đầu'), body: t('Bỏ bước "Bắt đầu bài". Thẻ hiệp nằm ngay dưới tên bài, nút "Xong hiệp · 40×12" dính đáy màn nên không phải cuộn. Chạm hình bài hoặc ⓘ để xem cách tập và ghi chú coach.') },
+      { icon: '⚡', title: t('Bấm là xong, lưu ở nền'), body: t('Bấm "Xong hiệp" là đồng hồ nghỉ chạy ngay, app lưu ở nền. Mạng yếu không lưu được thì chấm hiệp đỏ lên kèm nút "Thử lại", số đã nhập vẫn giữ; còn hiệp chưa lưu thì chưa kết thúc buổi được.') },
+      { icon: '⏱️', title: t('Đồng hồ nghỉ ở dưới màn'), body: t('Đồng hồ nghỉ thu xuống đáy màn với −15s / +15s / Bỏ qua; hiệp tiếp vẫn chỉnh được ở trên trong lúc nghỉ. Chạm vòng đồng hồ để phóng to.') },
+      { icon: '⋯', title: t('Bỏ bài ở menu ⋯'), body: t('"Bỏ bài" không còn nằm sát ngón cái — vào ⋯ cùng "Thêm bài", "Danh sách bài", "Kết thúc buổi". Mỗi hiệp là một chấm: chạm để sửa, 🏆 là kỷ lục.') },
+    ],
+  },
+  {
     id: '2026-11-29',
     date: '29/11/2026',
     title: t('Màu mới, tự chọn lúc cập nhật'),
