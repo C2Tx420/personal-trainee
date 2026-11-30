@@ -6,8 +6,9 @@ import { todayVN } from '@/engine/dates';
 import { type PlanContent, planContentSchema, validatePlanRules } from '@/engine/plan-schema';
 import { suggestWarmup } from '@/engine/warmup';
 import { t } from '@/i18n';
-import { Banner, Button, Card, ErrorBox, ExerciseImg, Field, Input, Page, SectionTitle, Skeleton } from '@/ui/components';
+import { Banner, Button, Card, ErrorBox, ExerciseImg, Field, Input, Page, SectionTitle, Skeleton, StickyFooter } from '@/ui/components';
 import { ExercisePicker, type PickResult } from '../workout/ExercisePicker';
+import { IconPlus, IconTrash } from '@/ui/icons';
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
 
@@ -71,7 +72,7 @@ export function PlanEditPage() {
                   <div className="min-w-0 flex-1 font-semibold">{e?.name ?? it.exercise}</div>
                   <Button size="sm" variant="ghost" aria-label={t('Lên')} disabled={ii === 0} onClick={() => set((d) => { const a = d.templates[ti].items; [a[ii - 1], a[ii]] = [a[ii], a[ii - 1]]; })}>↑</Button>
                   <Button size="sm" variant="ghost" aria-label={t('Xuống')} disabled={ii === tpl.items.length - 1} onClick={() => set((d) => { const a = d.templates[ti].items; [a[ii + 1], a[ii]] = [a[ii], a[ii + 1]]; })}>↓</Button>
-                  <Button size="sm" variant="ghost" aria-label={t('Xoá bài khỏi buổi')} onClick={() => set((d) => void d.templates[ti].items.splice(ii, 1))}>✕</Button>
+                  <Button size="sm" variant="ghost" aria-label={t('Xoá bài khỏi buổi')} onClick={() => set((d) => void d.templates[ti].items.splice(ii, 1))}><IconTrash className="size-4" /></Button>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   <Field label={t('Hiệp')}><Input inputMode="numeric" value={it.sets} onChange={(ev) => set((d) => (d.templates[ti].items[ii].sets = Math.max(1, Number(ev.target.value) || 1)))} /></Field>
@@ -108,7 +109,7 @@ export function PlanEditPage() {
               </Button>
             </Card>
           ) : (
-            <Button block className="mb-3" onClick={() => setAdding({ t: ti, pick: null })}>{t('+ Thêm bài vào {name}', { name: tpl.name })}</Button>
+            <Button block className="mb-3" onClick={() => setAdding({ t: ti, pick: null })}><IconPlus className="size-4" />{t('Thêm bài vào {name}', { name: tpl.name })}</Button>
           )}
         </div>
       ))}
@@ -117,10 +118,12 @@ export function PlanEditPage() {
         <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('vd. đổi máy chèo sang tạ đơn vì máy hay bận')} />
       </Field>
       {error ? <ErrorBox error={error} /> : null}
-      <div className="grid grid-cols-2 gap-2">
-        <Button disabled={busy} onClick={() => void save(false)}>{t('Lưu nháp')}</Button>
-        <Button variant="primary" disabled={busy} onClick={() => void save(true)}>{t('Lưu & áp dụng')}</Button>
-      </div>
+      <StickyFooter aboveTabBar>
+        <div className="grid grid-cols-2 gap-2">
+          <Button size="lg" disabled={busy} onClick={() => void save(false)}>{t('Lưu nháp')}</Button>
+          <Button size="lg" variant="primary" disabled={busy} onClick={() => void save(true)}>{t('Lưu & áp dụng')}</Button>
+        </div>
+      </StickyFooter>
     </Page>
   );
 }

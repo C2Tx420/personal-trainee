@@ -1,7 +1,13 @@
 import type { Dict } from '../util';
 
 export const WHATS_NEW: Dict = {
-  'Màn tập gọn hơn, không phải chờ lưu': 'A leaner workout screen, no waiting to save',
+  'Hôm nay: bấm là tập': 'Today: one tap to start',
+  'Lịch tuần ở đầu trang (chạm ngày để xem buổi). Buổi hôm nay là một thẻ lớn tô màu theo loại buổi, nút "Bắt đầu buổi tập" luôn ở màn đầu; danh sách bài gập lại, bấm ⌄ để mở. Các nhắc (lộ trình chờ duyệt, nhận xét coach, InBody, ảnh, cân thứ Hai) gom vào một mục "Cần làm".': 'A week strip sits on top (tap a day to see its session). Today\'s session is one big card colored by session type, with "Start workout" always on the first screen; the exercise list folds away, tap ⌄ to open it. Nudges (plan to review, coach review, InBody, photos, Monday weigh-in) are gathered in one "To do" list.',
+  'Tập: gọn, có nút +': 'Training: tidier, with a + button',
+  'Lịch tuần + 2 số lớn; tuần chưa tập không còn toàn "—". Ghi bù, ghi nhanh, cầu lông, cardio vào nút + ở góc. Chọn bài cho biểu đồ bằng ô tìm kiếm; nhóm cơ chỉ hiện 5 nhóm lệch nhất; lịch sử chia theo tuần.': 'Week strip and two big numbers; an empty week no longer shows rows of "—". Past sessions, quick log, badminton and cardio live behind the + in the corner. Pick the chart\'s exercise with search; muscle groups show the 5 furthest off first; history is split by week.',
+  'Cơ thể: số lên đầu, xoá có hoàn tác': 'Body: numbers first, undo on delete',
+  'Cân gần nhất, so tuần trước và xu hướng nằm ngay trên biểu đồ. Ghi cân bằng nút "+ Ghi cân". Lỡ xoá một lần cân thì bấm "Hoàn tác" trong 5 giây.': 'Latest weight, change vs last week and the trend sit right above the chart. Log weight with "+ Log weight". Deleted a weigh-in by mistake? Tap "Undo" within 5 seconds.',
+  'Màn tập, Hôm nay, Tập, Cơ thể làm lại': 'Workout, Today, Training and Body redone',
   'Vào thẳng hiệp đầu': 'Straight to the first set',
   'Bỏ bước "Bắt đầu bài". Thẻ hiệp nằm ngay dưới tên bài, nút "Xong hiệp · 40×12" dính đáy màn nên không phải cuộn. Chạm hình bài hoặc ⓘ để xem cách tập và ghi chú coach.': 'The "Start exercise" step is gone. The set card sits right under the exercise name and the "Set done · 40×12" button stays at the bottom, so no scrolling. Tap the picture or ⓘ for technique and the coach note.',
   'Bấm là xong, lưu ở nền': 'Tap and move on, it saves in the background',

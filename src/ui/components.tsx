@@ -222,7 +222,7 @@ export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?
     info: 'bg-info-soft text-info',
   }[tone];
   return (
-    <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-white/[0.06] ring-inset', cls)}>{children}</span>
+    <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-white/[0.06] ring-inset', cls)}>{children}</span>
   );
 }
 

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import { type SessionKind, SESSION_KIND_LABEL } from '@/engine/schedule';
 import { Button, cx } from '@/ui/components';
+import { IconSwap } from '@/ui/icons';
 
-/** Pick any lifting session from the plan; collapsed behind a toggle unless `defaultOpen`. */
+/** Pick any lifting session from the plan; collapsed behind a small toggle (fits a flex-wrap row) unless `defaultOpen`. */
 export function LiftSwap({
   title,
   options,
@@ -27,13 +28,14 @@ export function LiftSwap({
   if (options.length === 0) return null;
   if (!open) {
     return (
-      <Button variant="ghost" block className="mt-2" onClick={() => setOpen(true)}>
-        {title} ▸
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        <IconSwap className="size-4" />
+        {title}
       </Button>
     );
   }
   return (
-    <div className={cx('mt-3', divider && 'border-t border-line pt-3')} data-testid="lift-swap">
+    <div className={cx('mt-3 w-full', divider && 'border-t border-line pt-3')} data-testid="lift-swap">
       <p className="mb-2 text-sm text-muted">
         {hint ? t('{title} — {hint}:', { title, hint }) : `${title}:`}
       </p>

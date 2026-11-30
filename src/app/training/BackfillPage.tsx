@@ -5,7 +5,7 @@ import { qk, useActivePlan, useExerciseMaps, useInvalidate, useTraining } from '
 import { formatVN, todayVN } from '@/engine/dates';
 import { BADMINTON_SUBSTITUTES, liftOptionsFor, replacedNote, scheduledOpenOn, SESSION_KIND_LABEL, SESSION_KINDS, type SessionKind, templateForKind } from '@/engine/schedule';
 import { plannedSets } from '@/engine/warmup';
-import { Button, Card, ErrorBox, Field, Input, Page } from '@/ui/components';
+import { Button, Card, ErrorBox, Field, Input, Page, StickyFooter } from '@/ui/components';
 import { type EditorItem, newKey, SessionEditor } from './SessionEditor';
 import { saveEditor } from './save-editor';
 import { t } from '@/i18n';
@@ -89,7 +89,7 @@ export function BackfillPage() {
   }
 
   return (
-    <Page title={t('+ Ghi bù buổi đã tập')} back="/training">
+    <Page title={t('Ghi bù buổi đã tập')} back="/training">
       <Card>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('Ngày')}>
@@ -136,9 +136,11 @@ export function BackfillPage() {
       </Card>
       <SessionEditor items={items} onChange={setItems} library={ex.list} history={training.data?.sets} />
       {error ? <ErrorBox error={error} /> : null}
-      <Button variant="primary" size="lg" block className="mt-3" disabled={busy || items.length === 0} onClick={() => void save()}>
-        {busy ? t('Đang lưu…') : t('Lưu buổi ghi bù')}
-      </Button>
+      <StickyFooter aboveTabBar>
+        <Button variant="primary" size="lg" block disabled={busy || items.length === 0} onClick={() => void save()}>
+          {busy ? t('Đang lưu…') : t('Lưu buổi ghi bù')}
+        </Button>
+      </StickyFooter>
     </Page>
   );
 }

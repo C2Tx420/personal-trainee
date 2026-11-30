@@ -5,6 +5,7 @@ import { qk, useInvalidate, usePhotos } from '@/data/queries';
 import { diffDays, formatVN, todayVN } from '@/engine/dates';
 import { t } from '@/i18n';
 import { Banner, Button, Card, Empty, Page, Sheet, Skeleton } from '@/ui/components';
+import { IconTrash } from '@/ui/icons';
 import { PhotoThumb } from './PhotoThumb';
 
 const LABEL = { front: t('Chính diện'), side: t('Nghiêng'), back: t('Lưng') };
@@ -41,7 +42,7 @@ export function PhotosPage() {
                   <PhotoThumb photo={p} />
                   <div className="mt-1 flex items-center justify-between text-xs text-muted">
                     {LABEL[a]}
-                    {p && <button aria-label={t('Xoá ảnh {angle}', { angle: LABEL[a] })} onClick={() => setDel(p)}>✕</button>}
+                    {p && <button aria-label={t('Xoá ảnh {angle}', { angle: LABEL[a] })} onClick={() => setDel(p)} className="-m-1 p-1"><IconTrash className="size-4" /></button>}
                   </div>
                 </div>
               );
@@ -49,20 +50,26 @@ export function PhotosPage() {
           </div>
         </Card>
       ))}
-      <Sheet open={!!del} onClose={() => setDel(null)} title={t('Xoá ảnh này?')}>
+      <Sheet
+        open={!!del}
+        onClose={() => setDel(null)}
+        title={t('Xoá ảnh này?')}
+        footer={
+          <Button
+            variant="danger"
+            size="lg"
+            block
+            onClick={async () => {
+              await deletePhoto(del!);
+              setDel(null);
+              await invalidate(qk.photos);
+            }}
+          >
+            {t('Xoá ảnh')}
+          </Button>
+        }
+      >
         <p className="mb-3 text-sm text-muted">{t('Xoá khỏi Storage và lịch sử. Không hoàn tác được.')}</p>
-        <Button
-          variant="danger"
-          size="lg"
-          block
-          onClick={async () => {
-            await deletePhoto(del!);
-            setDel(null);
-            await invalidate(qk.photos);
-          }}
-        >
-          {t('Xoá ảnh')}
-        </Button>
       </Sheet>
     </Page>
   );

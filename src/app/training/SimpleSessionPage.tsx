@@ -8,7 +8,7 @@ import { BADMINTON_SUBSTITUTES, type LightKind, replacedNote, scheduledOpenOn, S
 import { DEFAULT_BODY_WEIGHT_KG } from '@/engine/weight';
 import { estimateSessionKcal } from '@/engine/workout-summary';
 import { t } from '@/i18n';
-import { Banner, Button, Card, Chip, ErrorBox, Field, Input, Page } from '@/ui/components';
+import { Banner, Button, Card, Chip, ErrorBox, Field, Input, Page, StickyFooter } from '@/ui/components';
 
 const INTENSITY_LABEL: Record<Intensity, string> = { light: t('Nhẹ'), moderate: t('Vừa'), hard: t('Nặng') };
 const DEFAULT_MIN: Record<string, number> = { badminton: 75, walk: 35, zone2: 30, core: 12 };
@@ -99,9 +99,11 @@ export function SimpleSessionPage() {
       </Card>
       {k === 'badminton' && <Banner tone="info">{t('Nhớ: Legs và cầu lông cách nhau ít nhất 1 ngày.')}</Banner>}
       {error ? <ErrorBox error={error} /> : null}
-      <Button variant="primary" size="lg" block disabled={busy || minutes <= 0} onClick={() => void save()}>
-        {busy ? t('Đang lưu…') : t('Lưu')}
-      </Button>
+      <StickyFooter aboveTabBar>
+        <Button variant="primary" size="lg" block disabled={busy || minutes <= 0} onClick={() => void save()}>
+          {busy ? t('Đang lưu…') : t('Lưu')}
+        </Button>
+      </StickyFooter>
     </Page>
   );
 }

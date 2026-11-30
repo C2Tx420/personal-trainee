@@ -5,7 +5,7 @@ import { useOnline } from '@/lib/hooks';
 import { t } from '@/i18n';
 import { MIN_SCHEMA_VERSION } from '@/lib/version';
 import { Banner, cx, PageBanners } from '@/ui/components';
-import { IconBook, IconDumbbell, IconMore, IconPulse, IconToday } from '@/ui/icons';
+import { IconBook, IconChevronRight, IconDumbbell, IconMore, IconPulse, IconToday } from '@/ui/icons';
 import { UpdatePrompt } from '@/auth/UpdatePrompt';
 import { NotificationPrompt } from './NotificationPrompt';
 import { WhatsNewSheet } from './WhatsNew';
@@ -36,8 +36,9 @@ export function AppShell() {
   const banners = (
     <>
       {dbOutdated && <Banner tone="bad">{t('Database cần chạy migration mới ({have} < {min})', { have: meta.data?.schema_version ?? '', min: MIN_SCHEMA_VERSION })}</Banner>}
-      {inProgress.data && !loc.pathname.startsWith('/workout') && (
-        <Banner tone="accent" onClick={() => nav(`/workout/${inProgress.data!.id}`)} action={<span className="font-bold">{t('Tiếp tục ›')}</span>}>
+      {/* Today's hero already offers "Tiếp tục" */}
+      {inProgress.data && !loc.pathname.startsWith('/workout') && loc.pathname !== '/' && (
+        <Banner tone="accent" onClick={() => nav(`/workout/${inProgress.data!.id}`)} action={<span className="flex items-center font-bold">{t('Tiếp tục')}<IconChevronRight className="size-4" /></span>}>
           {t('Đang có buổi tập dở')}
         </Banner>
       )}

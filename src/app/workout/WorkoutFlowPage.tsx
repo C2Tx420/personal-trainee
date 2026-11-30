@@ -17,7 +17,7 @@ import { formatVN } from '@/engine/dates';
 import { t } from '@/i18n';
 import { useNow, useWakeLock } from '@/lib/hooks';
 import { ActionSheet, Badge, Banner, Button, Card, Chip, cx, ErrorBox, ExerciseImg, GLASS_HEADER, Hero, IconButton, Input, Sheet, Spinner, Stat, StickyFooter, TextArea } from '@/ui/components';
-import { IconClock, IconClose, IconInfo, IconList, IconMore, IconPlus, IconSwap, IconTrash } from '@/ui/icons';
+import { IconBack, IconCheck, IconClock, IconClose, IconInfo, IconList, IconMore, IconPlus, IconSwap, IconTrash } from '@/ui/icons';
 import { KIND_COLOR } from '@/ui/kind';
 import { fmtKg, itemSummary } from '../shared';
 import { REFLECTION_PLACEHOLDER } from '../training/ReflectionCard';
@@ -264,7 +264,7 @@ export function WorkoutFlowPage() {
           <Stat label={t('Bài hoàn thành')} value={`${sum.itemsDone}/${sum.itemsTotal}`} sub={sum.itemsSkipped ? t('{n} bài bỏ', { n: sum.itemsSkipped }) : undefined} />
           <Stat
             label={t('Khởi động')}
-            value={sum.warmupDone === null ? '—' : sum.warmupDone ? '✓' : '✕'}
+            value={sum.warmupDone === null ? '—' : sum.warmupDone ? <IconCheck className="size-7 text-ok" strokeWidth={2.5} /> : <IconClose className="size-7 text-warn" strokeWidth={2.5} />}
             sub={sum.missingKgExercises.length ? t('{n} bài không có số kg', { n: sum.missingKgExercises.length }) : undefined}
           />
         </div>
@@ -297,7 +297,8 @@ export function WorkoutFlowPage() {
         {error ? <ErrorBox error={error} /> : null}
         {forceSummary && (
           <Button variant="ghost" block onClick={() => setForceSummary(false)}>
-            {t('← Quay lại tập tiếp')}
+            <IconBack className="size-4" />
+            {t('Quay lại tập tiếp')}
           </Button>
         )}
         <StickyFooter>
@@ -474,7 +475,7 @@ export function WorkoutFlowPage() {
         title={currentExercise?.name ?? t('Thêm thao tác')}
         actions={[
           { label: t('Danh sách bài'), icon: <IconList />, onClick: () => setOverview(true) },
-          { label: t('+ Thêm bài ngoài kế hoạch'), icon: <IconPlus />, onClick: () => setAddOpen(true) },
+          { label: t('Thêm bài ngoài kế hoạch'), icon: <IconPlus />, onClick: () => setAddOpen(true) },
           { label: t('Kết thúc buổi'), icon: <IconClock />, onClick: () => setForceSummary(true) },
           ...(currentItem ? [{ label: t('Bỏ bài'), icon: <IconTrash />, tone: 'bad' as const, onClick: () => setSkipItem(currentItem) }] : []),
         ]}
@@ -556,16 +557,23 @@ export function WorkoutFlowPage() {
           })}
         </div>
         <div className="grid gap-2">
-          <Button onClick={() => { setOverview(false); setAddOpen(true); }}>{t('+ Thêm bài ngoài kế hoạch')}</Button>
+          <Button onClick={() => { setOverview(false); setAddOpen(true); }}><IconPlus className="size-4" />{t('Thêm bài ngoài kế hoạch')}</Button>
           <Button variant="primary" onClick={() => { setOverview(false); setForceSummary(true); }}>{t('Kết thúc buổi')}</Button>
         </div>
       </Sheet>
 
-      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t('Thêm bài')}>
+      <Sheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title={t('Thêm bài')}
+        footer={
+          <Button variant="primary" size="lg" block disabled={!addPick} onClick={() => void addItem()}>
+            {t('Thêm vào buổi')}
+          </Button>
+        }
+      >
         <ExercisePicker label={t('Bài muốn thêm')} library={ex.list} quick={[]} value={addPick} onChange={setAddPick} />
-        <Button variant="primary" size="lg" block className="mt-3" disabled={!addPick} onClick={() => void addItem()}>
-          {t('Thêm vào buổi')}
-        </Button>
+        <div className="h-3" />
       </Sheet>
     </div>
   );

@@ -8,12 +8,12 @@ Mobile-first · dark theme · online-only (no health data cached on the device).
 
 <table>
   <tr>
-    <td><img src=".github/screenshots/today.png" width="260" alt="Today: goal countdown and today's Pull session"></td>
-    <td><img src=".github/screenshots/set.png" width="260" alt="Logging a warm-up set"></td>
-    <td><img src=".github/screenshots/rest.png" width="260" alt="Full-screen rest timer"></td>
+    <td><img src=".github/screenshots/today.png" width="260" alt="Today: week strip, today's session with the start button, to-do list, goal ring"></td>
+    <td><img src=".github/screenshots/set.png" width="260" alt="Logging a set: set dots, steppers, pinned Set done button"></td>
+    <td><img src=".github/screenshots/rest.png" width="260" alt="Rest timer docked at the bottom, next set editable above"></td>
   </tr>
   <tr>
-    <td align="center">Today: goal and session</td>
+    <td align="center">Today: week and session</td>
     <td align="center">Logging a set</td>
     <td align="center">Rest timer</td>
   </tr>
@@ -28,7 +28,7 @@ Mobile-first · dark theme · online-only (no health data cached on the device).
     <td align="center">Exercise library</td>
   </tr>
   <tr>
-    <td><img src=".github/screenshots/body.png" width="260" alt="Body: weight log"></td>
+    <td><img src=".github/screenshots/body.png" width="260" alt="Body: latest weight, trend and chart"></td>
     <td><img src=".github/screenshots/plan-review.png" width="260" alt="Approving the coach's plan draft"></td>
     <td><img src=".github/screenshots/coach-review.png" width="260" alt="Weekly coach review note"></td>
   </tr>
@@ -43,7 +43,7 @@ Mobile-first · dark theme · online-only (no health data cached on the device).
 
 ## Features
 
-- **Guided workout**: warm-up timer and mobility checklist, per-exercise intro (SVG illustration, target, coach note), big −/+ controls, effort tap (Light / Moderate / Hard), rest timer, resume after reload, swap a busy machine or type a new one on the spot.
+- **Guided workout**: warm-up ring timer and mobility checklist, straight into the first set (no intro step), big −/+ controls with a pinned "Set done · 40×12" button, one dot per set (tap to edit), effort tap (Light / Moderate / Hard), a rest timer docked at the bottom (−15 s / +15 s) while the next set stays editable, sets saved in the background with a retry if the network drops, resume after reload, swap a busy machine or type a new one on the spot.
 - **Equipment-aware loads**: kg steps or lb pin stacks (18 / 23 / 27 / 32 / 36 kg…), plates per side, assisted machines where less weight is harder.
 - **Training log**: weekly view, sets per muscle, top-set and volume trends, personal records. Quick log from free text ("3 set x 12 40kg"), backfill and swapping sessions on any day.
 - **Body**: weight trend against the goal line, measurements and WHR, InBody scans, progress photos (EXIF stripped, private bucket, short-lived signed URLs).
@@ -51,6 +51,7 @@ Mobile-first · dark theme · online-only (no health data cached on the device).
 - **Coach loop**: a weekly report → plan draft with reasons → a diff screen to approve or reject → the review note shows in the app.
 - **Reminders**: Web Push for weigh-in, measurements, progress photos, InBody, workout, missed workout, weekly review and goal milestones, sent by an Edge Function on pg_cron.
 - **Language**: switch the interface language under More → Language; dates and numbers follow it.
+- **Updates on your terms**: a new version shows an "Update now" card; nothing installs until you tap it.
 - **Safety**: PIN lock on open, one account (sign-up disabled), hard rules enforced in the DB and the app: reference calories ≥ 1,700, Legs never next to badminton, no Legs on Sunday.
 
 ## Your data and your progress
@@ -92,16 +93,17 @@ An illustration of the rules (not real data), for a machine with a 10–12 rep r
 
 ## Quality
 
-Measured on 14/11/2026 at commit time.
+Measured on 30/11/2026 (1.1.0 redesign) unless noted.
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest: engine, i18n coverage) | **113 / 113** passing |
-| Database tests (pgTAP: bootstrap, constraints, RLS, coach role) | **55 / 55** passing |
+| Unit tests (Vitest: engine, i18n coverage) | **120 / 120** passing |
+| Database tests (pgTAP: bootstrap, constraints, RLS, coach role) | **55 / 55** passing (14/11; no migration since) |
 | End-to-end (Playwright, local Supabase) | **13 / 13** scenarios passing, 47 screens covered + English screenshots |
-| Lighthouse mobile: Performance / Accessibility / Best Practices | **95 / 100 / 100** |
-| Core Web Vitals (Lighthouse, simulated slow 4G) | LCP 2.5 s · TBT 0 ms · CLS 0 |
-| Initial JS + CSS (gzip) | 223 KB |
+| "Set done" → rest timer on a 1.5 s network | **< 100 ms** (saved in the background; e2e) |
+| Lighthouse mobile: Performance / Accessibility / Best Practices | **95 / 100 / 100** (14/11) |
+| Core Web Vitals (Lighthouse, simulated slow 4G) | LCP 2.5 s · TBT 0 ms · CLS 0 (14/11) |
+| Initial JS + CSS (gzip -9, files `index.html` loads) | 256 KB (+9 KB for the redesign) · number font 45 KB precached |
 
 Lighthouse was run on the sign-in screen of a production build (`vite preview`), since everything else sits behind auth.
 

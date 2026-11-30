@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { averageMuscleSets, MUSCLE_SETS_BAND, weeklyMuscleSets } from '@/engine/analytics';
 import { addDays, type IsoDate } from '@/engine/dates';
 import { formatNumberVN } from '@/engine/math';
@@ -7,13 +8,24 @@ import { Card, cx } from '@/ui/components';
 import { MUSCLE_LABEL } from '../exercises/labels';
 
 const SCALE = 25; // bar full width = 25 sets
+const SHOWN = 5;
 
-/** "Hiệp theo nhóm cơ" — this week's working sets per muscle vs the 10–20 reference band (§16 B4). */
+/** How far a weekly count sits outside the reference band (0 inside). */
+const offBand = (v: number) => (v < MUSCLE_SETS_BAND.low ? MUSCLE_SETS_BAND.low - v : v > MUSCLE_SETS_BAND.high ? v - MUSCLE_SETS_BAND.high : 0);
+
+/**
+ * "Hiệp theo nhóm cơ" — this week's working sets per muscle vs the 10–20 reference band (§16 B4).
+ * The muscles furthest outside the band come first; the rest fold under "Xem tất cả".
+ */
 export function MuscleSetsCard({ weekStart, sessions, sets, byId }: { weekStart: IsoDate; sessions: SessionRow[]; sets: SetRow[]; byId: Map<string, ExerciseRow> }) {
+  const [all, setAll] = useState(false);
   const week = weeklyMuscleSets(weekStart, sessions, sets, byId);
   const avg = averageMuscleSets([1, 2, 3, 4].map((i) => weeklyMuscleSets(addDays(weekStart, -7 * i), sessions, sets, byId)));
-  const muscles = [...new Set([...Object.keys(week), ...Object.keys(avg)])].sort((a, b) => (week[b] ?? 0) - (week[a] ?? 0) || (avg[b] ?? 0) - (avg[a] ?? 0));
+  const muscles = [...new Set([...Object.keys(week), ...Object.keys(avg)])].sort(
+    (a, b) => offBand(week[b] ?? 0) - offBand(week[a] ?? 0) || (week[b] ?? 0) - (week[a] ?? 0) || (avg[b] ?? 0) - (avg[a] ?? 0),
+  );
   if (muscles.length === 0) return null;
+  const shown = all ? muscles : muscles.slice(0, SHOWN);
   const pct = (v: number) => `${Math.min(100, (v / SCALE) * 100)}%`;
   return (
     <Card>
@@ -22,7 +34,7 @@ export function MuscleSetsCard({ weekStart, sessions, sets, byId }: { weekStart:
         {t('Tuần này · nhóm chính 1 hiệp, nhóm phụ 0,5 · vùng xanh {low}–{high} hiệp/tuần là tham khảo · số nhỏ = TB 4 tuần trước', { low: MUSCLE_SETS_BAND.low, high: MUSCLE_SETS_BAND.high })}
       </p>
       <div className="grid gap-2" data-testid="muscle-sets">
-        {muscles.map((m) => {
+        {shown.map((m) => {
           const v = week[m] ?? 0;
           return (
             <div key={m} className="tabular grid grid-cols-[5.5rem_1fr_3.5rem] items-center gap-2 text-sm">
@@ -39,6 +51,11 @@ export function MuscleSetsCard({ weekStart, sessions, sets, byId }: { weekStart:
           );
         })}
       </div>
+      {muscles.length > SHOWN && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-sm font-semibold text-accent">
+          {all ? t('Thu gọn') : t('Xem tất cả {n} nhóm', { n: muscles.length })}
+        </button>
+      )}
     </Card>
   );
 }

@@ -2,7 +2,7 @@ import type { PlanItem } from '@/engine/plan-schema';
 import { formatNumberVN } from '@/engine/math';
 import type { ExerciseRow } from '@/engine/types';
 import { t } from '@/i18n';
-import { ExerciseImg } from '@/ui/components';
+import { cx, ExerciseImg } from '@/ui/components';
 
 /** "2 + 3 × 8–10 · 35 kg" */
 export function itemSummary(it: PlanItem): string {
@@ -16,10 +16,10 @@ export function itemSummary(it: PlanItem): string {
   return `${warm}${it.sets} × ${reps}${kg}`;
 }
 
-export function ExerciseLine({ ex, item, right }: { ex: ExerciseRow | undefined; item: PlanItem; right?: React.ReactNode }) {
+export function ExerciseLine({ ex, item, right, compact }: { ex: ExerciseRow | undefined; item: PlanItem; right?: React.ReactNode; compact?: boolean }) {
   return (
     <div className="flex items-center gap-3 py-2">
-      <ExerciseImg svg={ex?.illustration_svg} name={ex?.name ?? item.exercise} className="w-20 shrink-0" />
+      <ExerciseImg svg={ex?.illustration_svg} name={ex?.name ?? item.exercise} className={cx(compact ? 'w-12' : 'w-20', 'shrink-0')} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {ex?.name ?? item.exercise}

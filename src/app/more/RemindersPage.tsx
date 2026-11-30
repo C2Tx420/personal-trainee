@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { sendTestPush, subscribePush, updateNotification } from '@/data/api';
 import { qk, useInvalidate, useNotificationSettings } from '@/data/queries';
 import { REMINDER_LABEL, type ReminderKind } from '@/engine/reminders';
 import { t } from '@/i18n';
-import { Banner, Button, Card, Input, Page, Skeleton, Toggle } from '@/ui/components';
+import { useToast } from '@/ui/toast';
+import { Button, Card, Input, Page, Skeleton, Toggle } from '@/ui/components';
 
 const WD = [t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7'), t('CN')];
 
@@ -23,7 +23,8 @@ const KIND_LABEL: Record<ReminderKind, string> = {
 export function RemindersPage() {
   const settings = useNotificationSettings();
   const invalidate = useInvalidate();
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const toast = useToast();
+  const setMsg = (m: { tone: 'ok' | 'bad'; text: string }) => toast({ message: m.text, tone: m.tone });
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
 
   if (settings.isLoading) return <Page title={t('Nhắc nhở')} back="/more"><Skeleton /></Page>;
@@ -69,7 +70,6 @@ export function RemindersPage() {
           </Button>
         </div>
       </Card>
-      {msg && <Banner tone={msg.tone}>{msg.text}</Banner>}
       {(settings.data ?? []).map((s) => (
         <Card key={s.id}>
           <div className="flex items-center justify-between gap-3">

@@ -14,6 +14,7 @@ import { sessionSummary } from '@/engine/workout-summary';
 import { t } from '@/i18n';
 import { Badge, Banner, Button, Card, cx, ErrorBox, ExerciseImg, Page, Sheet, Skeleton, Stat } from '@/ui/components';
 import { fmtKg } from '../shared';
+import { IconChevronRight } from '@/ui/icons';
 import { RecordsCard } from '../workout/RecordsCard';
 import { TrendCard } from '../workout/TrendCard';
 import { SetCard } from '../workout/SetCard';
@@ -56,7 +57,7 @@ export function SessionDetailPage() {
       </p>
       {session.status === 'skipped' && <Banner tone="warn">{session.note ? t('Đã nghỉ buổi này — {note}', { note: session.note }) : t('Đã nghỉ buổi này')}</Banner>}
       {session.status === 'in_progress' && (
-        <Banner tone="accent" onClick={() => nav(`/workout/${session.id}`)} action={<b>{t('Tiếp tục ›')}</b>}>{t('Buổi đang tập dở')}</Banner>
+        <Banner tone="accent" onClick={() => nav(`/workout/${session.id}`)} action={<b className="flex items-center">{t('Tiếp tục')}<IconChevronRight className="size-4" /></b>}>{t('Buổi đang tập dở')}</Banner>
       )}
 
       {items.length > 0 && (
@@ -146,20 +147,26 @@ export function SessionDetailPage() {
 
       <Button variant="danger" block className="mt-4" onClick={() => setConfirmDelete(true)}>{t('Xoá buổi này')}</Button>
 
-      <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('Xoá buổi tập?')}>
+      <Sheet
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title={t('Xoá buổi tập?')}
+        footer={
+          <Button
+            variant="danger"
+            size="lg"
+            block
+            onClick={async () => {
+              await deleteSession(session.id);
+              await invalidate(qk.training, qk.inProgress);
+              nav('/training', { replace: true });
+            }}
+          >
+            {t('Xoá')}
+          </Button>
+        }
+      >
         <p className="mb-3 text-sm text-muted">{t('Xoá cả các bài và hiệp đã ghi của buổi này. Không hoàn tác được.')}</p>
-        <Button
-          variant="danger"
-          size="lg"
-          block
-          onClick={async () => {
-            await deleteSession(session.id);
-            await invalidate(qk.training, qk.inProgress);
-            nav('/training', { replace: true });
-          }}
-        >
-          {t('Xoá')}
-        </Button>
       </Sheet>
 
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={t('Sửa hiệp')}>

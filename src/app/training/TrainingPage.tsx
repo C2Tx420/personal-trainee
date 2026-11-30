@@ -6,13 +6,18 @@ import { e1rmSeries } from '@/engine/analytics';
 import { loadContext } from '@/engine/load';
 import { formatNumberVN } from '@/engine/math';
 import { missingReflection, reviewedWeeks } from '@/engine/reflection';
-import { SESSION_KIND_LABEL } from '@/engine/schedule';
+import { scheduledKindOn, SESSION_KIND_LABEL, weekStrip } from '@/engine/schedule';
 import { DEFAULT_BODY_WEIGHT_KG } from '@/engine/weight';
 import { topSetSeries, volumeKg, weeklyVolumeByExercise, weekSummary } from '@/engine/workout-summary';
 import { t } from '@/i18n';
 import { SimpleBars, SimpleLine } from '@/ui/charts';
 import { MuscleSetsCard } from './MuscleSetsCard';
-import { Badge, Button, Card, Empty, ErrorBox, Page, ProgressBar, SectionTitle, Segmented, Skeleton, Stat } from '@/ui/components';
+import { ActionSheet, Badge, BigStat, Card, Empty, ErrorBox, IconButton, Input, ListGroup, ListRow, Page, SectionTitle, Segmented, Sheet, Skeleton } from '@/ui/components';
+import { IconCalendar, IconChevronDown, IconChevronRight, IconEdit, IconPlus, IconPulse } from '@/ui/icons';
+import { WeekStrip } from '@/ui/WeekStrip';
+
+/** Exercise picked for the charts, kept for the rest of this app session. */
+let rememberedExId = '';
 
 export function TrainingPage() {
   const nav = useNavigate();
@@ -23,7 +28,14 @@ export function TrainingPage() {
   const ex = useExerciseMaps();
   const today = todayVN();
   const [weeks, setWeeks] = useState<'4' | '8'>('4');
-  const [exId, setExId] = useState<string>('');
+  const [exId, setExIdState] = useState<string>(rememberedExId);
+  const setExId = (id: string) => {
+    rememberedExId = id;
+    setExIdState(id);
+  };
+  const [addOpen, setAddOpen] = useState(false);
+  const [pickOpen, setPickOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [metric, setMetric] = useState<'kg' | 'e1rm'>('kg');
 
   const data = training.data;
@@ -53,45 +65,97 @@ export function TrainingPage() {
     ? e1rmSeries(group, sessions.filter((s) => s.session_date >= weekStarts[0]), data.sets, selectedAssisted, loads.bodyKg).map((p) => ({ label: formatVN(p.date), e1rm: p.e1rm }))
     : [];
 
-  return (
-    <Page title={t('Tập')}>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        <Button onClick={() => nav('/training/backfill')}>{t('+ Ghi bù')}</Button>
-        <Button onClick={() => nav('/training/quick')}>{t('Ghi nhanh')}</Button>
-      </div>
+  const strip = content ? weekStrip(content, ws, today, sessions) : null;
+  const todayKind = content ? scheduledKindOn(content, today) : null;
+  const selectedName = ex.byId.get(selected)?.name ?? '';
+  const q = query.trim().toLowerCase();
+  const pickList = trainedExercises.filter((e) => !q || e!.name.toLowerCase().includes(q));
 
-      {week && (
-        <Card>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="font-semibold">{t('Tuần {from} – {to}', { from: formatVN(ws), to: formatVN(addDays(ws, 6)) })}</div>
-            <Badge tone={week.doneSessions >= week.plannedSessions ? 'ok' : 'muted'}>
-              {t('{done}/{total} buổi', { done: week.doneSessions, total: week.plannedSessions })}
-            </Badge>
-          </div>
-          <ProgressBar value={week.doneSessions} max={week.plannedSessions} tone="ok" />
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Stat label={t('Hoàn thành hiệp')} value={week.setCompletionPct === null ? '—' : `${week.setCompletionPct}%`} />
-            <Stat label={t('Cầu lông')} value={t('{n} buổi', { n: week.badmintonSessions })} />
-            <Stat label={t('Có khởi động')} value={`${week.sessionsWithWarmup}/${week.strengthSessions}`} />
-            <Stat label={t('Calo tập ước tính')} value={`${formatNumberVN(week.estKcal)} kcal`} sub={t('tham khảo, không ăn bù')} />
+  // history grouped by week, newest first
+  const byWeek = new Map<string, typeof sessions>();
+  for (const x of sessions) {
+    const w = weekStart(x.session_date);
+    byWeek.set(w, [...(byWeek.get(w) ?? []), x]);
+  }
+
+  return (
+    <Page
+      title={t('Tập')}
+      right={
+        <IconButton label={t('Ghi thêm buổi')} variant="accent" onClick={() => setAddOpen(true)}>
+          <IconPlus className="size-5" />
+        </IconButton>
+      }
+    >
+      {strip && <WeekStrip days={strip} onPick={(d) => {
+        const onDay = sessions.filter((x) => x.session_date === d.date && x.status !== 'skipped');
+        const hit = onDay.find((x) => x.status === 'in_progress') ?? onDay.find((x) => x.status === 'completed');
+        if (hit) nav(hit.status === 'in_progress' ? `/workout/${hit.id}` : `/training/session/${hit.id}`);
+        else if (d.date < today) nav('/training/backfill');
+      }} />}
+
+      {week && week.doneSessions === 0 && week.badmintonSessions === 0 ? (
+        <Card onClick={() => nav('/')}>
+          <div className="font-semibold">{t('Chưa tập buổi nào tuần này')}</div>
+          <div className="flex items-center gap-1 text-sm text-muted">
+            {todayKind ? t('Hôm nay: {kind}', { kind: SESSION_KIND_LABEL[todayKind] }) : t('Hôm nay nghỉ — xem Hôm nay')}
+            <IconChevronRight className="size-4" />
           </div>
         </Card>
-      )}
+      ) : week ? (
+        <Card>
+          <div className="grid grid-cols-2 gap-3">
+            <div data-testid="week-sessions">
+              <BigStat label={t('Buổi tạ tuần này')} value={`${week.doneSessions}/${week.plannedSessions}`} />
+            </div>
+            <BigStat label={t('Hoàn thành hiệp')} value={week.setCompletionPct === null ? '—' : `${week.setCompletionPct}%`} />
+          </div>
+          <p className="mt-3 text-[13px] text-muted">
+            {t('Cầu lông {n} buổi · khởi động {done}/{total} · ≈ {kcal} kcal tập (tham khảo, không ăn bù)', {
+              n: week.badmintonSessions,
+              done: week.sessionsWithWarmup,
+              total: week.strengthSessions,
+              kcal: formatNumberVN(week.estKcal),
+            })}
+          </p>
+        </Card>
+      ) : null}
 
       {data && <MuscleSetsCard weekStart={ws} sessions={sessions} sets={data.sets} byId={ex.byId} />}
 
-      <SectionTitle>{t('Biểu đồ theo bài')}</SectionTitle>
+      <SectionTitle
+        right={
+          <div className="flex gap-1.5">
+            {(['4', '8'] as const).map((w) => (
+              <button
+                key={w}
+                type="button"
+                aria-pressed={weeks === w}
+                onClick={() => setWeeks(w)}
+                className={weeks === w ? 'rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent' : 'rounded-full px-2.5 py-0.5 text-xs font-semibold text-muted'}
+              >
+                {w === '4' ? t('4 tuần') : t('8 tuần')}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {t('Biểu đồ theo bài')}
+      </SectionTitle>
       <Card>
         {trainedExercises.length === 0 ? (
           <Empty>{t('Chưa có dữ liệu tạ')}</Empty>
         ) : (
           <>
-            <select aria-label={t('Chọn bài')} className="mb-3 h-11 w-full rounded-xl border border-line bg-card px-3" value={selected} onChange={(e) => setExId(e.target.value)}>
-              {trainedExercises.map((e) => (
-                <option key={e!.id} value={e!.id}>{e!.name}</option>
-              ))}
-            </select>
-            <Segmented value={weeks} onChange={setWeeks} options={[{ value: '4', label: t('4 tuần') }, { value: '8', label: t('8 tuần') }]} />
+            <button
+              type="button"
+              aria-label={t('Chọn bài')}
+              onClick={() => setPickOpen(true)}
+              className="glass-input rounded-ctl mb-3 flex h-11 w-full items-center gap-2 px-3.5 text-left"
+            >
+              <span className="min-w-0 flex-1 truncate font-medium">{selectedName}</span>
+              <IconChevronDown className="size-4 shrink-0 text-muted" />
+            </button>
             <div className="mb-1 text-sm font-medium">{t('Khối lượng mỗi tuần (kg)')}</div>
             <SimpleBars data={vol} dataKey="volume" name={t('Khối lượng')} />
             <div className="mt-4">
@@ -124,34 +188,82 @@ export function TrainingPage() {
 
       <SectionTitle>{t('Lịch sử')}</SectionTitle>
       {sessions.length === 0 && <Empty>{t('Chưa có buổi tập nào')}</Empty>}
-      {sessions.map((s) => {
-        const sets = data!.sets.filter((x) => x.session_id === s.id);
-        const items = data!.items.filter((x) => x.session_id === s.id);
-        const v = volumeKg(sets, loads);
-        return (
-          <Card key={s.id} onClick={() => nav(s.status === 'in_progress' ? `/workout/${s.id}` : `/training/session/${s.id}`)}>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-semibold">
-                  {SESSION_KIND_LABEL[s.kind]} {s.is_backfill && <Badge>{t('ghi bù')}</Badge>} {s.status === 'in_progress' && <Badge tone="accent">{t('đang tập')}</Badge>}{' '}
-                  {s.status === 'skipped' && <Badge tone="warn">{t('nghỉ')}</Badge>}
-                </div>
-                <div className="text-sm text-muted">
-                  {WEEKDAY_LABEL[weekdayOf(s.session_date)]}, {formatVN(s.session_date, true)}
-                  {s.duration_min ? ` · ${t('{n} phút', { n: s.duration_min })}` : ''}
-                  {s.status === 'skipped' && s.note ? ` · ${s.note}` : ''}
-                </div>
-                {reviewed && missingReflection(s, reviewed) && <div className="text-xs text-accent">✎ {t('Chưa ghi cảm nhận')}</div>}
-              </div>
-              <div className="tabular text-right text-sm">
-                {items.length > 0 ? <div>{t('{done}/{total} bài', { done: items.filter((i) => i.status === 'done' || i.status === 'partial').length, total: items.length })}</div> : null}
-                {v > 0 && <div className="text-muted">{formatNumberVN(v)} kg</div>}
-                {s.kind === 'badminton' && s.est_kcal ? <div className="text-muted">≈ {s.est_kcal} kcal</div> : null}
-              </div>
-            </div>
-          </Card>
-        );
-      })}
+      {[...byWeek.entries()].map(([w, list]) => (
+        <div key={w}>
+          <div className="mt-4 mb-1.5 px-1 text-[13px] font-semibold text-muted">
+            {w === ws ? t('Tuần này') : t('Tuần {from} – {to}', { from: formatVN(w), to: formatVN(addDays(w, 6)) })}
+          </div>
+          <ListGroup>
+            {list.map((x) => {
+              const xs = data!.sets.filter((y) => y.session_id === x.id);
+              const items = data!.items.filter((y) => y.session_id === x.id);
+              const v = volumeKg(xs, loads);
+              const right = [
+                items.length > 0 ? t('{done}/{total} bài', { done: items.filter((i) => i.status === 'done' || i.status === 'partial').length, total: items.length }) : null,
+                v > 0 ? `${formatNumberVN(v)} kg` : null,
+                x.kind === 'badminton' && x.est_kcal ? `≈ ${x.est_kcal} kcal` : null,
+              ].filter(Boolean);
+              return (
+                <ListRow
+                  key={x.id}
+                  kind={x.status === 'skipped' ? null : x.kind}
+                  onClick={() => nav(x.status === 'in_progress' ? `/workout/${x.id}` : `/training/session/${x.id}`)}
+                  title={
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className={x.status === 'skipped' ? 'text-muted' : undefined}>{SESSION_KIND_LABEL[x.kind]}</span>
+                      {x.is_backfill && <Badge>{t('ghi bù')}</Badge>}
+                      {x.status === 'in_progress' && <Badge tone="accent">{t('đang tập')}</Badge>}
+                      {x.status === 'skipped' && <Badge tone="warn">{t('nghỉ')}</Badge>}
+                    </span>
+                  }
+                  sub={
+                    <>
+                      {WEEKDAY_LABEL[weekdayOf(x.session_date)]}, {formatVN(x.session_date)}
+                      {x.duration_min ? ` · ${t('{n} phút', { n: x.duration_min })}` : ''}
+                      {x.status === 'skipped' && x.note ? ` · ${x.note}` : ''}
+                      {reviewed && missingReflection(x, reviewed) && <span className="flex items-center gap-1 text-xs text-accent"><IconEdit className="size-3.5" />{t('Chưa ghi cảm nhận')}</span>}
+                    </>
+                  }
+                  right={right.length ? <span className="tabular shrink-0 text-right text-[13px] text-muted">{right.map((r) => <span key={r} className="block">{r}</span>)}</span> : undefined}
+                />
+              );
+            })}
+          </ListGroup>
+        </div>
+      ))}
+
+      <ActionSheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title={t('Ghi thêm buổi')}
+        actions={[
+          { label: t('Ghi bù buổi tạ'), sub: t('Theo lộ trình, sửa số từng hiệp'), icon: <IconCalendar />, onClick: () => nav('/training/backfill') },
+          { label: t('Ghi nhanh bằng chữ'), sub: t('Dán ghi chú kiểu tin nhắn'), icon: <IconEdit />, onClick: () => nav('/training/quick') },
+          { label: t('Cầu lông'), icon: <IconPulse />, onClick: () => nav('/training/simple/badminton') },
+          { label: SESSION_KIND_LABEL.zone2, icon: <IconPulse />, onClick: () => nav('/training/simple/zone2') },
+          { label: SESSION_KIND_LABEL.walk, icon: <IconPulse />, onClick: () => nav('/training/simple/walk') },
+        ]}
+      />
+
+      <Sheet open={pickOpen} onClose={() => setPickOpen(false)} title={t('Chọn bài')}>
+        <Input autoFocus placeholder={t('Tìm bài…')} value={query} onChange={(e) => setQuery(e.target.value)} className="mb-3" />
+        <ListGroup>
+          {pickList.map((e) => (
+            <ListRow
+              key={e!.id}
+              title={e!.name}
+              chevron={false}
+              right={e!.id === selected ? <Badge tone="accent">{t('đang xem')}</Badge> : undefined}
+              onClick={() => {
+                setExId(e!.id);
+                setPickOpen(false);
+                setQuery('');
+              }}
+            />
+          ))}
+        </ListGroup>
+        {pickList.length === 0 && <Empty>{t('Không có bài nào khớp')}</Empty>}
+      </Sheet>
     </Page>
   );
 }

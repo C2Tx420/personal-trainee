@@ -2,8 +2,9 @@ import { useNavigate } from 'react-router';
 import { t } from '@/i18n';
 import { Badge, Button, cx, Sheet } from '@/ui/components';
 import { LATEST_ID, markWhatsNewSeen, RELEASES, releaseDate, useWhatsNewUnseen, type WhatsNewRelease } from './whats-new';
+import { IconChevronRight } from '@/ui/icons';
 
-/** One release: icon · title · body, with "Thử ›" when the change lives on a screen. */
+/** One release: icon · title · body, with "Thử" when the change lives on a screen. */
 export function ReleaseItems({ release, onGo }: { release: WhatsNewRelease; onGo?: () => void }) {
   const nav = useNavigate();
   return (
@@ -25,7 +26,7 @@ export function ReleaseItems({ release, onGo }: { release: WhatsNewRelease; onGo
                     nav(it.to!);
                   }}
                 >
-                  {t('Thử ›')}
+                  {t('Thử')}<IconChevronRight className="size-4" />
                 </button>
               )}
             </div>

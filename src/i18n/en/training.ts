@@ -1,7 +1,6 @@
 import { type Dict, plural } from '../util';
 
 export const TRAINING: Dict = {
-  "+ Ghi bù buổi đã tập": "+ Log past session",
   "Ngày": "Date",
   "Loại buổi": "Session type",
   "{date} theo lịch là {kind}, chưa ghi gì.": "{date} is scheduled as {kind}, nothing logged yet.",
@@ -35,7 +34,6 @@ export const TRAINING: Dict = {
   "làm nóng": "warm-up",
   "(mẫu 2 hiệp nhẹ + 3 hiệp nặng). Bấm vào nhãn hiệp để đổi.": "(pattern: 2 light + 3 heavy sets). Tap a set label to change it.",
   "Không hiểu: {lines}": "Couldn't read: {lines}",
-  "← Sửa chữ": "← Edit text",
   "Lưu buổi tập": "Save workout",
 
   // reflection
@@ -51,7 +49,6 @@ export const TRAINING: Dict = {
   "ghi bù": "logged later",
   "Đã nghỉ buổi này — {note}": "Skipped this session: {note}",
   "Đã nghỉ buổi này": "Skipped this session",
-  "Tiếp tục ›": "Continue ›",
   "Buổi đang tập dở": "Workout in progress",
   "Bài": "Exercises",
   "Hiệp chính": "Working sets",
@@ -86,9 +83,7 @@ export const TRAINING: Dict = {
   "lần": "reps",
   "Xoá hiệp": "Remove set",
   "Kiểm tra lại: {msg}": "Double-check: {msg}",
-  "+ Hiệp": "+ Set",
   "Ghi chú bài (tuỳ chọn)": "Exercise note (optional)",
-  "+ Thêm bài": "+ Add exercise",
   "Còn bài chưa chọn — chọn bài cho các dòng màu vàng": "Some exercises aren't picked yet: choose one for each yellow row",
 
   // simple session (badminton / walk / zone 2 / core)
@@ -103,15 +98,8 @@ export const TRAINING: Dict = {
 
   // training tab
   "Tập": "Training",
-  "+ Ghi bù": "+ Log past session",
-  "Ghi nhanh": "Quick log",
   "Tuần {from} – {to}": "Week {from} – {to}",
-  "{done}/{total} buổi": ({ done, total }) => `${done}/${plural(total, 'session')}`,
   "Hoàn thành hiệp": "Sets completed",
-  "{n} buổi": ({ n }) => plural(n, 'session'),
-  "Có khởi động": "Warmed up",
-  "Calo tập ước tính": "Est. workout calories",
-  "tham khảo, không ăn bù": "reference only, don't eat them back",
   "Biểu đồ theo bài": "Charts by exercise",
   "Chưa có dữ liệu tạ": "No load data yet",
   "Khối lượng mỗi tuần (kg)": "Weekly volume (kg)",
@@ -130,4 +118,21 @@ export const TRAINING: Dict = {
   "nghỉ": "skipped",
   "Chưa ghi cảm nhận": "How it felt: not written yet",
   "{done}/{total} bài": ({ done, total }) => `${done}/${plural(total, 'exercise')}`,
+  "Buổi tạ tuần này": "Gym sessions this week",
+  "Chưa tập buổi nào tuần này": "No sessions yet this week",
+  "Cầu lông {n} buổi · khởi động {done}/{total} · ≈ {kcal} kcal tập (tham khảo, không ăn bù)": "Badminton {n} · warm-up {done}/{total} · ≈ {kcal} kcal burned (for reference, don't eat it back)",
+  "Dán ghi chú kiểu tin nhắn": "Paste notes like a text message",
+  "Ghi bù buổi tạ": "Log a past gym session",
+  "Ghi thêm buổi": "Log a session",
+  "Không có bài nào khớp": "No matching exercise",
+  "Theo lộ trình, sửa số từng hiệp": "From the plan, edit each set",
+  "Tìm bài…": "Search exercises…",
+  "Xem tất cả {n} nhóm": "Show all {n} groups",
+  "đang xem": "showing",
+  "Ghi bù buổi đã tập": "Log past session",
+  "Hôm nay nghỉ — xem Hôm nay": "Rest day today: see Today",
+  "Hôm nay: {kind}": "Today: {kind}",
+  "Sửa chữ": "Edit text",
+  "Thêm hiệp": "Add set",
+  "Tiếp tục": "Continue",
 };

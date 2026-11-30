@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 import { Badge, Banner, Button, Card, Chip, cx, Empty, ErrorBox, ExerciseImg, Field, Input, Page, SectionTitle, Segmented, Sheet, Skeleton } from '@/ui/components';
 import { ExerciseLine, itemSummary } from '../shared';
 import { CREATED_BY_LABEL, inlineTitle, NoteLines, noteToLines, StatusBadge, usePlanLabels } from './plan-ui';
+import { IconChevronRight } from '@/ui/icons';
 
 /** View one plan version, diff against the previous one, Approve / Reject (§4.5–4.6). */
 export function PlanDetailPage() {
@@ -153,7 +154,7 @@ export function PlanDetailPage() {
         </Banner>
       )}
       {newestDraft && (
-        <Banner tone="warn" onClick={() => nav(`/more/plans/${newestDraft.id}`)} action={<b>{t('Xem ›')}</b>}>
+        <Banner tone="warn" onClick={() => nav(`/more/plans/${newestDraft.id}`)} action={<b className="flex items-center">{t('Xem')}<IconChevronRight className="size-4" /></b>}>
           {t('Đã có bản nháp mới hơn ({name}) — nên từ chối bản này.', { name: newestLabel ? inlineTitle(newestLabel.title) : t('bản mới') })}
         </Banner>
       )}

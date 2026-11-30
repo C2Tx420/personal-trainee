@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { deleteSession, skipScheduledDay, startSession } from '@/data/api';
 import { qk, useActivePlan, useExerciseMaps, useGoals, useInbody, useInProgress, useInvalidate, useMeasurements, usePhotos, usePlans, useReviews, useTraining, useWeights } from '@/data/queries';
@@ -8,10 +8,12 @@ import { inbodyDue, latestFfm } from '@/engine/inbody';
 import { formatNumberVN } from '@/engine/math';
 import { t } from '@/i18n';
 import type { SundayOption } from '@/engine/plan-schema';
-import { BADMINTON_SUBSTITUTES, dayPlanFor, liftOptionsFor, replacedNote, restDayOptions, type SessionKind, SESSION_KIND_LABEL, templateFor, templateForKind, templateKeyOf, todayConflictWarning } from '@/engine/schedule';
+import { BADMINTON_SUBSTITUTES, dayPlanFor, liftOptionsFor, replacedNote, restDayOptions, type SessionKind, SESSION_KIND_LABEL, templateFor, templateForKind, templateKeyOf, todayConflictWarning, weekStrip } from '@/engine/schedule';
 import { DEFAULT_BODY_WEIGHT_KG, lossTrendKgPerWeek } from '@/engine/weight';
 import { weekSummary } from '@/engine/workout-summary';
-import { Badge, Banner, Button, Card, ErrorBox, Page, ProgressBar, SectionTitle, Skeleton } from '@/ui/components';
+import { Badge, Banner, BigStat, Button, Chip, cx, ErrorBox, Hero, ListGroup, ListRow, Page, Ring, Skeleton } from '@/ui/components';
+import { IconChevronDown, IconPlay } from '@/ui/icons';
+import { WeekStrip } from '@/ui/WeekStrip';
 import { ExerciseLine, fmtKg } from '../shared';
 import { LiftSwap } from './LiftSwap';
 import { ProgressCard } from './ProgressCard';
@@ -43,6 +45,8 @@ export function TodayPage() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [skipKind, setSkipKind] = useState<SessionKind | null>(null);
+  const [showList, setShowList] = useState(false);
+  const [allTodos, setAllTodos] = useState(false);
 
   if (plan.isLoading || ex.loading || training.isLoading) return <Page title={t('Hôm nay')}><Skeleton /></Page>;
   if (plan.error) return <Page title={t('Hôm nay')}><ErrorBox error={plan.error} /></Page>;
@@ -181,210 +185,234 @@ export function TodayPage() {
       );
     }
     return inProgress.data ? null : (
-      <Button variant="ghost" block className="mt-2" onClick={() => setSkipKind(kind)}>{t('Nghỉ buổi này')}</Button>
+      <Button variant="ghost" size="sm" onClick={() => setSkipKind(kind)}>{t('Nghỉ buổi này')}</Button>
     );
   };
 
   const startButton = (kind: SessionKind) =>
     inProgress.data ? (
       <Button variant="primary" size="lg" block onClick={() => nav(`/workout/${inProgress.data!.id}`)}>
+        <IconPlay className="size-5" />
         {t('Tiếp tục buổi tập')}
       </Button>
     ) : (
       <Button variant="primary" size="lg" block disabled={starting} onClick={() => void start(kind)}>
+        <IconPlay className="size-5" />
         {starting ? t('Đang tạo buổi…') : t('Bắt đầu buổi tập')}
       </Button>
     );
 
-  return (
-    <Page title={t('Hôm nay · {weekday}, {date}', { weekday: WEEKDAY_LABEL[weekdayOf(today)], date: formatVN(today) })}>
-      {drafts.length > 0 && (
-        <Banner tone="accent" onClick={() => nav(`/more/plans/${drafts[0].id}`)} action={<b>{t('Xem ›')}</b>}>
-          {t('Có {n} lộ trình mới chờ duyệt', { n: drafts.length })}
-        </Banner>
-      )}
-      {unread.length > 0 && (
-        <Banner tone="info" onClick={() => nav('/more/reviews')} action={<b>{t('Đọc ›')}</b>}>
-          {t('Nhận xét tuần mới từ coach')}
-        </Banner>
-      )}
-      {isMonday && !reviewedThisWeek && drafts.length === 0 && new Date().getHours() >= 10 && (
-        <Banner tone="warn">{t('Chưa review tuần này — chạy review với Claude Code trên máy tính')}</Banner>
-      )}
-      {conflict && <Banner tone="warn">{conflict}</Banner>}
-      {inb.due && <Banner tone="info" onClick={() => nav('/body/inbody')}>{t('Đến hạn đo InBody (đã {n} ngày)', { n: inb.daysSince ?? '—' })}</Banner>}
-      {photoDue && <Banner tone="info" onClick={() => nav('/body/photos/capture')}>{t('Đến lượt chụp ảnh tiến độ (2 tuần/lần)')}</Banner>}
-      {error ? <ErrorBox error={error} /> : null}
+  // ── "Cần làm": every nudge in one list, most urgent first (the schedule-rule warning stays separate)
+  type Todo = { key: string; tone: 'accent' | 'info' | 'warn'; text: string; to?: string };
+  const todos: Todo[] = [
+    ...(drafts.length ? [{ key: 'draft', tone: 'accent' as const, text: t('Có {n} lộ trình mới chờ duyệt', { n: drafts.length }), to: `/more/plans/${drafts[0].id}` }] : []),
+    ...(unread.length ? [{ key: 'review', tone: 'info' as const, text: t('Nhận xét tuần mới từ coach'), to: '/more/reviews' }] : []),
+    ...(isMonday && !reviewedThisWeek && drafts.length === 0 && new Date().getHours() >= 10
+      ? [{ key: 'weekly', tone: 'warn' as const, text: t('Chưa review tuần này — chạy review với Claude Code trên máy tính') }]
+      : []),
+    ...(isMonday && !(weights.data ?? []).some((w) => w.log_date >= weekStart(today))
+      ? [{ key: 'weigh', tone: 'info' as const, text: t('Chưa cân tuần này — cân sáng nay'), to: '/body?ghi=1' }]
+      : []),
+    ...(inb.due ? [{ key: 'inbody', tone: 'info' as const, text: t('Đến hạn đo InBody (đã {n} ngày)', { n: inb.daysSince ?? '—' }), to: '/body/inbody' }] : []),
+    ...(photoDue ? [{ key: 'photo', tone: 'info' as const, text: t('Đến lượt chụp ảnh tiến độ (2 tuần/lần)'), to: '/body/photos/capture' }] : []),
+  ];
+  const TODO_DOT = { accent: 'bg-accent', info: 'bg-info', warn: 'bg-warn' };
+  const shownTodos = allTodos ? todos : todos.slice(0, 2);
 
-      {goal && (
-        <Card>
-          <div className="mb-1 flex items-center justify-between">
-            <div className="font-semibold">{goal.goal.name} · {formatVN(goal.goal.target_date)}</div>
-            <Badge tone={goal.status === 'behind' ? 'warn' : 'ok'}>{GOAL_STATUS_LABEL[goal.status]}</Badge>
-          </div>
-          <div className="tabular mb-2 text-sm text-muted">
-            {t('Còn {days} ngày ({weeks} tuần) · cần −{rate} kg/tuần · còn {gap} kg', {
-              days: goal.daysLeft,
-              weeks: formatNumberVN(goal.weeksLeft, 1),
-              rate: formatNumberVN(goal.requiredKgPerWeek, 2),
-              gap: formatNumberVN(goal.gapKg, 1),
+  const strip = weekStrip(content, weekStart(today), today, sessions);
+  const openDay = (date: string) => {
+    const onDay = sessions.filter((x) => x.session_date === date && x.status !== 'skipped');
+    const s = onDay.find((x) => x.status === 'in_progress') ?? onDay.find((x) => x.status === 'completed');
+    if (s) nav(s.status === 'in_progress' ? `/workout/${s.id}` : `/training/session/${s.id}`);
+    else if (date < today) nav('/training/backfill');
+  };
+
+  /** "Leg Press · Hack Squat · Leg Curl +2", tap ⌄ for the full list with small pictures. */
+  const exerciseList = (items: { exercise: string }[], full: ReactNode) => (
+    <>
+      <button type="button" onClick={() => setShowList((v) => !v)} aria-expanded={showList} className="mb-3 flex w-full items-center gap-1.5 text-left text-sm text-muted">
+        <span className="min-w-0 flex-1 truncate">
+          {items.slice(0, 3).map((it) => ex.bySlug.get(it.exercise)?.name ?? it.exercise).join(' · ')}
+          {items.length > 3 && ` +${items.length - 3}`}
+        </span>
+        <IconChevronDown className={cx('size-4 shrink-0 transition-transform', showList && 'rotate-180')} />
+      </button>
+      {showList && <div className="mb-3 divide-y divide-line">{full}</div>}
+    </>
+  );
+
+  let hero: ReactNode = null;
+  if (day.kind === 'session') {
+    const tmpl = templateFor(content, day.template)!;
+    const done = doneToday.find((s) => s.kind === day.template);
+    const skipped = skippedToday.some((s) => s.kind === day.template);
+    const running = inProgress.data;
+    hero = (
+      <Hero
+        kind={running?.kind ?? day.template}
+        eyebrow={running ? t('Đang tập') : done ? t('Đã tập ✓') : t('Hôm nay')}
+        title={running ? SESSION_KIND_LABEL[running.kind] : tmpl.name}
+        meta={t('{n} bài', { n: tmpl.items.length })}
+      >
+        {!done && exerciseList(tmpl.items, tmpl.items.map((it) => <ExerciseLine key={it.exercise} ex={ex.bySlug.get(it.exercise)} item={it} compact />))}
+        {!done && !skipped && tmpl.warmup.cardio && (
+          <p className="-mt-1 mb-3 text-xs text-muted">
+            {t("Khởi động: {name} {min}' · {from}–{to} km/h", {
+              name: ex.bySlug.get(tmpl.warmup.cardio.exercise)?.name ?? '',
+              min: tmpl.warmup.cardio.minutes,
+              from: fmtKg(tmpl.warmup.cardio.speed_kmh_min),
+              to: fmtKg(tmpl.warmup.cardio.speed_kmh_max),
             })}
+          </p>
+        )}
+        {done ? (
+          <Button block onClick={() => nav(`/training/session/${done.id}`)}>{t('Xem buổi đã tập')}</Button>
+        ) : skipped ? (
+          skipRow(day.template)
+        ) : (
+          startButton(day.template)
+        )}
+        {extraLifts(day.template, skipped)}
+        {!done && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between">
+            {!skipped && skipRow(day.template)}
+            {liftSwap(day.template, t('Đổi buổi'))}
           </div>
-          <ProgressBar value={startKg - (lastWeight?.weight_kg ?? startKg)} max={startKg - goal.goal.target_weight_max} />
-          <div className="tabular mt-1 flex justify-between text-xs text-muted">
-            <span>{formatNumberVN(lastWeight?.weight_kg ?? 0, 1)} kg</span>
-            <span>
-              {t('mục tiêu {range} kg', {
-                range:
-                  formatNumberVN(goal.goal.target_weight_min, 0) +
-                  (goal.goal.target_weight_min !== goal.goal.target_weight_max ? `–${formatNumberVN(goal.goal.target_weight_max, 0)}` : ''),
-              })}
-              {goal.estimatedBodyFatPct !== null && ` · ${t('mỡ ~{pct}%', { pct: formatNumberVN(goal.estimatedBodyFatPct, 1) })}`}
-            </span>
-          </div>
-          {goal.unsafe && <Banner tone="bad">{t('Mốc này cần giảm nhanh hơn 0,7 kg/tuần — cân nhắc dời mốc, không giảm calo dưới 1.700')}</Banner>}
-        </Card>
-      )}
-
-      <SectionTitle>{t('Buổi hôm nay')}</SectionTitle>
-      {day.kind === 'session' && (() => {
-        const tmpl = templateFor(content, day.template)!;
-        const done = doneToday.find((s) => s.kind === day.template);
-        const skipped = skippedToday.some((s) => s.kind === day.template);
-        return (
-          <Card>
-            <div className="mb-1 flex items-center justify-between">
-              <h3 className="text-xl font-bold">{tmpl.name}</h3>
-              {done && <Badge tone="ok">{t('Đã tập')}</Badge>}
-            </div>
-            {tmpl.warmup.cardio && (
-              <p className="mb-2 text-sm text-muted">
-                {t("Khởi động: {name} {min}' · {from}–{to} km/h", {
-                  name: ex.bySlug.get(tmpl.warmup.cardio.exercise)?.name ?? '',
-                  min: tmpl.warmup.cardio.minutes,
-                  from: fmtKg(tmpl.warmup.cardio.speed_kmh_min),
-                  to: fmtKg(tmpl.warmup.cardio.speed_kmh_max),
-                })}
-              </p>
-            )}
-            <div className="mb-3 divide-y divide-line">
-              {tmpl.items.map((it) => (
-                <ExerciseLine key={it.exercise} ex={ex.bySlug.get(it.exercise)} item={it} />
+        )}
+      </Hero>
+    );
+  } else if (day.kind === 'badminton') {
+    const done = doneToday.some((s) => s.kind === 'badminton');
+    const skipped = skippedToday.some((s) => s.kind === 'badminton');
+    hero = (
+      <Hero kind="badminton" eyebrow={done ? t('Đã ghi ✓') : t('Hôm nay')} title={t('Cầu lông')} meta={t('{min}–{max} phút', { min: day.minutes_min ?? '', max: day.minutes_max ?? '' })}>
+        {day.warmup && <p className="mb-3 text-sm text-muted">{t('Khởi động {n}′: {list}', { n: day.warmup.minutes ?? '', list: day.warmup.mobility.join(' · ') })}</p>}
+        {lightDoneRow}
+        {!done && !skipped && (
+          <Button variant="primary" size="lg" block onClick={() => nav('/training/simple/badminton')}>{t('Ghi buổi cầu lông')}</Button>
+        )}
+        {skipped && skipRow('badminton')}
+        {extraLifts('badminton', true)}
+        {!done && !skipped && <div className="mt-1.5">{skipRow('badminton')}</div>}
+        {!done && lightDone.length === 0 && liftDone.length === 0 && !inProgress.data && (
+          <div className="mt-2 border-t border-line pt-3" data-testid="badminton-replace">
+            <p className="mb-2 text-sm text-muted">{t('Không đánh được? Thay bằng cardio nhẹ cùng thời lượng:')}</p>
+            <div className="flex flex-wrap gap-2">
+              {BADMINTON_SUBSTITUTES.map((k) => (
+                <Chip key={k} onClick={() => nav(`/training/simple/${k}?thay=badminton`)}>{SESSION_KIND_LABEL[k]}</Chip>
               ))}
             </div>
-            {done ? (
-              <Button block onClick={() => nav(`/training/session/${done.id}`)}>{t('Xem buổi đã tập')}</Button>
-            ) : skipped ? (
-              skipRow(day.template)
-            ) : (
-              <>
-                {startButton(day.template)}
-                {skipRow(day.template)}
-              </>
-            )}
-            {extraLifts(day.template, skipped)}
-            {!done && liftSwap(day.template, t('Đổi sang buổi khác'))}
-          </Card>
-        );
-      })()}
-
-      {day.kind === 'badminton' && (
-        <Card>
-          <h3 className="mb-1 text-xl font-bold">{t('Cầu lông')}</h3>
-          <p className="mb-2 text-sm text-muted">{t('{min}–{max} phút, nhẹ nhàng', { min: day.minutes_min ?? '', max: day.minutes_max ?? '' })}</p>
-          {day.warmup && <p className="mb-3 text-sm">{t('Khởi động {n}′: {list}', { n: day.warmup.minutes ?? '', list: day.warmup.mobility.join(' · ') })}</p>}
-          {doneToday.some((s) => s.kind === 'badminton') ? (
-            <Badge tone="ok">{t('Đã ghi')}</Badge>
-          ) : skippedToday.some((s) => s.kind === 'badminton') ? (
-            <>
-              {lightDoneRow}
-              {skipRow('badminton')}
-            </>
-          ) : (
-            <>
-              <Button variant="primary" size="lg" block onClick={() => nav('/training/simple/badminton')}>{t('Ghi buổi cầu lông')}</Button>
-              {skipRow('badminton')}
-            </>
-          )}
-          {extraLifts('badminton', true)}
-          {!doneToday.some((s) => s.kind === 'badminton') && lightDone.length === 0 && liftDone.length === 0 && !inProgress.data && (
-            <div className="mt-3 border-t border-line pt-3" data-testid="badminton-replace">
-              <p className="mb-2 text-sm text-muted">{t('Không đánh được? Thay bằng cardio nhẹ cùng thời lượng:')}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {BADMINTON_SUBSTITUTES.map((k) => (
-                  <Button key={k} onClick={() => nav(`/training/simple/${k}?thay=badminton`)}>{SESSION_KIND_LABEL[k]}</Button>
-                ))}
-              </div>
-              {liftSwap('badminton', t('Hoặc tập một buổi tạ'), { defaultOpen: true, divider: false })}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {day.kind === 'rest' && (
-        <Card>
-          <h3 className="mb-1 text-xl font-bold">{t('Nghỉ')}</h3>
-          {(() => {
-            const opts = restDayOptions(content, today);
-            return (
-              <>
-                <p className="mb-3 text-sm text-muted">
-                  {opts.includes('zone2')
-                    ? t('Nghỉ là chính. Muốn vận động thì chọn 1 buổi nhẹ (không tạ).')
-                    : t('Nghỉ là chính. Muốn vận động thì chọn 1 buổi nhẹ (không tạ) — mai Legs nên chỉ đi bộ nhẹ hoặc core, giữ chân khoẻ.')}
-                </p>
-                {lightDoneRow}
-                <div className="grid gap-2">
-                  {opts.map((o) => (
-                    <Button key={o} variant="secondary" onClick={() => nav(`/training/simple/${o}`)}>{SUNDAY_LABEL[o]}</Button>
-                  ))}
-                </div>
-              </>
-            );
-          })()}
-          {extraLifts(null, true)}
-          {liftSwap(null, t('Vẫn muốn tập tạ'))}
-        </Card>
-      )}
-
-      {day.kind === 'optional' && (
-        <Card>
-          <h3 className="mb-1 text-xl font-bold">{t('Chủ nhật · tuỳ chọn')}</h3>
-          <p className="mb-3 text-sm text-muted">{t('Chọn một: Push/Pull nhẹ = mỗi bài bớt 1 hiệp. Không gán Legs.')}</p>
-          <div className="grid gap-2">
-            {day.options.map((o) =>
-              o === 'push_light' || o === 'pull_light' ? (
-                <Button key={o} variant="secondary" disabled={starting || !!inProgress.data} onClick={() => void start(o)}>
-                  {SUNDAY_LABEL[o]}
-                </Button>
-              ) : (
-                <Button key={o} variant="secondary" onClick={() => nav(`/training/simple/${o}`)}>
-                  {SUNDAY_LABEL[o]}
-                </Button>
-              ),
-            )}
+            {liftSwap('badminton', t('Hoặc tập một buổi tạ'), { defaultOpen: true, divider: false })}
           </div>
-          {extraLifts(null, true)}
+        )}
+      </Hero>
+    );
+  } else if (day.kind === 'rest') {
+    const opts = restDayOptions(content, today);
+    hero = (
+      <Hero kind={inProgress.data?.kind} eyebrow={t('Hôm nay')} title={t('Nghỉ')}>
+        <p className="mb-3 text-sm text-muted">
+          {opts.includes('zone2')
+            ? t('Nghỉ là chính. Muốn vận động thì chọn 1 buổi nhẹ (không tạ).')
+            : t('Nghỉ là chính. Muốn vận động thì chọn 1 buổi nhẹ (không tạ) — mai Legs nên chỉ đi bộ nhẹ hoặc core, giữ chân khoẻ.')}
+        </p>
+        {lightDoneRow}
+        <div className="flex flex-wrap gap-2">
+          {opts.map((o) => (
+            <Chip key={o} onClick={() => nav(`/training/simple/${o}`)}>{SUNDAY_LABEL[o]}</Chip>
+          ))}
+        </div>
+        {extraLifts(null, true)}
+        <div className="mt-1.5 flex flex-wrap">{liftSwap(null, t('Vẫn muốn tập tạ'))}</div>
+      </Hero>
+    );
+  } else if (day.kind === 'optional') {
+    hero = (
+      <Hero kind={inProgress.data?.kind} eyebrow={t('Hôm nay')} title={t('Chủ nhật · tuỳ chọn')}>
+        <p className="mb-3 text-sm text-muted">{t('Chọn một: Push/Pull nhẹ = mỗi bài bớt 1 hiệp. Không gán Legs.')}</p>
+        <div className="flex flex-wrap gap-2">
+          {day.options.map((o) =>
+            o === 'push_light' || o === 'pull_light' ? (
+              <Chip key={o} onClick={starting || inProgress.data ? undefined : () => void start(o)}>{SUNDAY_LABEL[o]}</Chip>
+            ) : (
+              <Chip key={o} onClick={() => nav(`/training/simple/${o}`)}>{SUNDAY_LABEL[o]}</Chip>
+            ),
+          )}
+        </div>
+        {extraLifts(null, true)}
+        <div className="mt-1.5 flex flex-wrap">
           {liftSwap(null, t('Buổi tạ khác'), { exclude: day.options.filter((o): o is 'push_light' | 'pull_light' => o === 'push_light' || o === 'pull_light') })}
-        </Card>
+        </div>
+      </Hero>
+    );
+  }
+
+  const lost = startKg - (lastWeight?.weight_kg ?? startKg);
+
+  return (
+    <Page title={t('Hôm nay · {weekday}, {date}', { weekday: WEEKDAY_LABEL[weekdayOf(today)], date: formatVN(today) })}>
+      <WeekStrip days={strip} onPick={(d) => openDay(d.date)} />
+      {conflict && <Banner tone="warn">{conflict}</Banner>}
+      {error ? <ErrorBox error={error} /> : null}
+
+      {hero}
+
+      {todos.length > 0 && (
+        <ListGroup>
+          <div className="px-3.5 pt-2.5 pb-1 text-[13px] font-semibold text-muted">{t('Cần làm ({n})', { n: todos.length })}</div>
+          {shownTodos.map((td) => (
+            <ListRow
+              key={td.key}
+              title={
+                <span className="flex items-center gap-2.5 text-[15px]">
+                  <span className={cx('size-2 shrink-0 rounded-full', TODO_DOT[td.tone])} aria-hidden />
+                  {td.text}
+                </span>
+              }
+              onClick={td.to ? () => nav(td.to!) : undefined}
+            />
+          ))}
+          {todos.length > shownTodos.length && (
+            <ListRow title={<span className="text-sm text-accent">{t('Xem thêm {n}', { n: todos.length - shownTodos.length })}</span>} chevron={false} onClick={() => setAllTodos(true)} />
+          )}
+        </ListGroup>
       )}
 
-      {week && (
-        <>
-          <SectionTitle>{t('Tuần này')}</SectionTitle>
-          <Card onClick={() => nav('/training')}>
-            <div className="tabular flex justify-between text-sm">
-              <span>{t('Buổi đã tập')}</span>
-              <b>{week.doneSessions}/{week.plannedSessions}</b>
+      {(goal || week) && (
+        <div className="mb-3 grid grid-cols-2 gap-2.5">
+          {goal && (
+            <div className="glass rounded-card min-w-0 p-3.5" data-testid="goal-card">
+              <div className="truncate text-[13px] font-semibold text-muted">
+                {goal.goal.name} · {formatVN(goal.goal.target_date)}
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <Ring value={lost} max={startKg - goal.goal.target_weight_max} size={52} stroke={5} color={goal.status === 'behind' ? 'var(--warn)' : 'var(--ok)'} label={t('Tiến độ mục tiêu')}>
+                  <span className="num text-[17px]">{goal.daysLeft}</span>
+                </Ring>
+                <div className="min-w-0">
+                  <Badge tone={goal.status === 'behind' ? 'warn' : 'ok'}>{GOAL_STATUS_LABEL[goal.status]}</Badge>
+                  <div className="tabular mt-1 text-xs whitespace-nowrap text-muted">{t('−{rate} kg/tuần', { rate: formatNumberVN(goal.requiredKgPerWeek, 2) })}</div>
+                </div>
+              </div>
+              <div className="tabular mt-2 text-xs text-muted">
+                {t('Còn {n} ngày', { n: goal.daysLeft })} · {formatNumberVN(lastWeight?.weight_kg ?? 0, 1)} → {formatNumberVN(goal.goal.target_weight_min, 0)}
+                {goal.goal.target_weight_min !== goal.goal.target_weight_max ? `–${formatNumberVN(goal.goal.target_weight_max, 0)}` : ''} kg
+              </div>
             </div>
-            <div className="mt-2"><ProgressBar value={week.doneSessions} max={week.plannedSessions} tone="ok" /></div>
-            <div className="mt-2 text-xs text-muted">
-              {t('Khởi động {done}/{total} buổi tạ', { done: week.sessionsWithWarmup, total: week.strengthSessions })} ·{' '}
-              {sessions.filter((s) => s.session_date === today).map((s) => SESSION_KIND_LABEL[s.kind]).join(', ') || t('chưa tập hôm nay')}
-            </div>
-          </Card>
-        </>
+          )}
+          {week && (
+            <button type="button" onClick={() => nav('/training')} className={cx('glass rounded-card min-w-0 p-3.5 text-left active:bg-white/[0.04]', !goal && 'col-span-2')}>
+              <BigStat
+                label={t('Tuần này')}
+                value={`${week.doneSessions}/${week.plannedSessions}`}
+                unit={t('buổi')}
+                sub={t('Khởi động {done}/{total} buổi tạ', { done: week.sessionsWithWarmup, total: week.strengthSessions })}
+              />
+            </button>
+          )}
+        </div>
       )}
+      {goal?.unsafe && <Banner tone="bad">{t('Mốc này cần giảm nhanh hơn 0,7 kg/tuần — cân nhắc dời mốc, không giảm calo dưới 1.700')}</Banner>}
 
       {training.data && weights.data && (
         <ProgressCard weights={weights.data} measurements={measurements.data ?? []} training={training.data} byId={ex.byId} />

@@ -7,9 +7,10 @@ import { SESSION_KIND_LABEL, SESSION_KINDS, type SessionKind } from '@/engine/sc
 import { formatNumberVN } from '@/engine/math';
 import { searchExercises } from '@/engine/substitutions';
 import { t } from '@/i18n';
-import { Banner, Button, Card, ErrorBox, Field, Input, Page, TextArea } from '@/ui/components';
+import { Banner, Button, Card, ErrorBox, Field, Input, Page, StickyFooter, TextArea } from '@/ui/components';
 import { type EditorItem, newKey, SessionEditor } from './SessionEditor';
 import { saveEditor } from './save-editor';
+import { IconBack } from '@/ui/icons';
 
 // sample of the input syntax the parser understands, so it stays Vietnamese
 const PLACEHOLDER = [
@@ -22,7 +23,7 @@ const PLACEHOLDER = [
   '3x15x12.5',
 ].join('\n');
 
-/** ✎ Free-text quick log (§6.2a): type/paste notes → preview → save. */
+/** Free-text quick log (§6.2a): type/paste notes → preview → save. */
 export function QuickLogPage() {
   const nav = useNavigate();
   const invalidate = useInvalidate();
@@ -132,12 +133,14 @@ export function QuickLogPage() {
           {parsed.unparsed.length > 0 && <Banner tone="warn">{t('Không hiểu: {lines}', { lines: parsed.unparsed.join(' · ') })}</Banner>}
           <SessionEditor items={items} onChange={setItems} library={ex.list} history={training.data?.sets} />
           {error ? <ErrorBox error={error} /> : null}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button onClick={() => setParsed(null)}>{t('← Sửa chữ')}</Button>
-            <Button variant="primary" disabled={busy || items.length === 0} onClick={() => void save()}>
-              {busy ? t('Đang lưu…') : t('Lưu buổi tập')}
-            </Button>
-          </div>
+          <StickyFooter aboveTabBar>
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <Button size="lg" onClick={() => setParsed(null)}><IconBack className="size-4" />{t('Sửa chữ')}</Button>
+              <Button variant="primary" size="lg" disabled={busy || items.length === 0} onClick={() => void save()}>
+                {busy ? t('Đang lưu…') : t('Lưu buổi tập')}
+              </Button>
+            </div>
+          </StickyFooter>
         </>
       )}
     </Page>

@@ -7,7 +7,7 @@ import { compareInbody, fatMassKg, inbodyDue, latestFfm } from '@/engine/inbody'
 import { formatNumberVN } from '@/engine/math';
 import { t } from '@/i18n';
 import { SimpleLine } from '@/ui/charts';
-import { Badge, Banner, Button, Card, Field, Input, Page, SectionTitle, Skeleton } from '@/ui/components';
+import { Badge, Banner, Button, Card, Field, Input, Page, SectionTitle, Skeleton, StickyFooter } from '@/ui/components';
 
 const FIELDS = [
   ['weight_kg', t('Cân nặng (kg)')],
@@ -130,8 +130,10 @@ export function InbodyPage() {
             </Field>
           ))}
         </div>
-        <Button variant="primary" block disabled={busy || !vals.weight_kg} onClick={() => void save()}>{t('Lưu lần đo')}</Button>
       </Card>
+      <StickyFooter aboveTabBar>
+        <Button variant="primary" size="lg" block disabled={busy || !vals.weight_kg} onClick={() => void save()}>{t('Lưu lần đo')}</Button>
+      </StickyFooter>
     </Page>
   );
 }

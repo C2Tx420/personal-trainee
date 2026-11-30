@@ -189,8 +189,42 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
   await page.getByRole('button', { name: 'Vừa', exact: true }).click();
   await page.getByRole('button', { name: 'Ghi chú hiệp' }).click();
   await page.getByPlaceholder('Ghi chú hiệp (vd. đau vai trái)').fill('hơi mỏi vai sau');
+
+  // M3: on a slow network (1.5 s per save) the rest timer still shows in < 100 ms
+  const sets = '**/rest/v1/workout_sets*';
+  await page.route(sets, async (r) => {
+    if (r.request().method() === 'POST') await new Promise((res) => setTimeout(res, 1500));
+    await r.continue();
+  });
+  const ms = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const btn = [...document.querySelectorAll('button')].find((b) => /^Xong (hiệp|làm nóng) · /.test(b.textContent ?? ''))!;
+        const t0 = performance.now();
+        const obs = new MutationObserver(() => {
+          if (document.querySelector('[role=timer]')) {
+            obs.disconnect();
+            resolve(performance.now() - t0);
+          }
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+        btn.click();
+      }),
+  );
+  expect(ms).toBeLessThan(100);
+  await page.unrouteAll({ behavior: 'wait' }); // let the delayed save finish
+  await skipRest(page);
+
+  // a save that fails: red dot + "Thử lại" banner, numbers kept; retry once the network is back
+  await page.route(sets, (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
   await completeSet(page);
-  await completeSet(page);
+  const unsaved = page.getByText(/^1 hiệp chưa lưu được/);
+  await expect(unsaved).toBeVisible();
+  await expect(page.getByRole('button', { name: / · chưa lưu$/ })).toBeVisible(); // the set's red dot
+  await shot(page, '15b-unsaved', 'Mất mạng lúc lưu: chấm đỏ + "Thử lại", số vẫn giữ');
+  await page.unrouteAll({ behavior: 'wait' });
+  await unsaved.click();
+  await expect(unsaved).toBeHidden();
   await completeSet(page);
 
   await expect(page.getByRole('heading', { name: 'Machine Biceps Curl' })).toBeVisible();
@@ -242,15 +276,22 @@ test('06 tổng kết + chi tiết buổi', async () => {
 
 test('07 tab Tập: tuần, biểu đồ, ghi nhanh bằng chữ, ghi bù, cầu lông', async () => {
   await page.getByRole('link', { name: 'Tập', exact: true }).click();
-  await expect(page.getByText(/2\/3 buổi/)).toBeVisible(); // gym days only — badminton is not a main session (v2.8)
-  await page.getByLabel('Chọn bài').selectOption({ label: 'Cable Lat Pulldown (Long Bar)' });
+  await expect(page.getByTestId('week-sessions')).toContainText('2/3'); // gym days only — badminton is not a main session (v2.8)
+  // pick the exercise for the charts from a searchable sheet
+  await page.getByRole('button', { name: 'Chọn bài' }).click();
+  await page.getByRole('dialog').getByPlaceholder('Tìm bài…').fill('lat');
+  await page.getByRole('dialog').getByRole('button', { name: /Cable Lat Pulldown/ }).click();
+  await expect(page.getByRole('button', { name: 'Chọn bài' })).toContainText('Cable Lat Pulldown');
   await page.getByRole('tab', { name: 'e1RM' }).click();
   await expect(page.getByText('Sức mạnh ước tính (e1RM)')).toBeVisible();
   await page.getByRole('tab', { name: 'Tạ', exact: true }).click();
+  // 5 groups furthest outside the 10–20 band first, the rest under "Xem tất cả"
+  await page.getByRole('button', { name: /^Xem tất cả \d+ nhóm/ }).click();
   await expect(page.getByTestId('muscle-sets')).toContainText('Ngực');
   await shot(page, '18-training', 'Tập: tổng kết tuần, khối lượng theo bài, tạ vs mục tiêu, lịch sử');
 
-  await page.getByRole('button', { name: 'Ghi nhanh', exact: true }).click();
+  await page.getByRole('button', { name: 'Ghi thêm buổi' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Ghi nhanh bằng chữ/ }).click();
   await page.getByLabel('Ghi chú buổi tập').fill(
     '24/10 legs\nwarm up 10p đi bộ 3.5-5\nđạp đùi\n2 set x 12 30kg\n3 set x 12 40kg\nmáy cuốn đùi\n3x12x20\nnhón gót máy cũ\n3 set x 15 40kg',
   );
@@ -292,12 +333,25 @@ test('07 tab Tập: tuần, biểu đồ, ghi nhanh bằng chữ, ghi bù, cầu
 
 test('08 cơ thể: cân + số đo, InBody', async () => {
   await page.getByRole('link', { name: 'Cơ thể', exact: true }).click();
-  await page.getByLabel('Cân nặng (kg)').fill('81,2');
-  await page.getByRole('button', { name: /Số đo chính/ }).click();
-  await page.getByLabel('Vòng eo (ngang rốn)').fill('96');
-  await page.getByLabel('Vòng hông').fill('102');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  // weigh-in form lives in a sheet
+  await page.getByRole('button', { name: 'Ghi cân' }).click();
+  const form = page.getByRole('dialog', { name: 'Ghi cân' });
+  await form.getByLabel('Cân nặng (kg)').fill('81,2');
+  await form.getByRole('button', { name: /Số đo chính/ }).click();
+  await form.getByLabel('Vòng eo (ngang rốn)').fill('96');
+  await form.getByLabel('Vòng hông').fill('102');
+  await form.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu')).toBeVisible();
+  await expect(form).toBeHidden();
+
+  // delete → undo within 5 s → the weigh-in is still there
+  const count = () => psql('select count(*) from weight_logs');
+  const before = count();
+  await page.getByRole('button', { name: /^Xoá lần cân / }).first().click();
+  await expect(page.getByText(/^Đã xoá lần cân/)).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.waitForTimeout(5500);
+  expect(count()).toBe(before);
   await shot(page, '23-body', 'Cân tuần + biểu đồ có đường mục tiêu');
   await page.getByRole('tab', { name: 'Số đo' }).click();
   await page.getByLabel('Chọn số đo').selectOption({ label: 'Vòng eo (ngang rốn)' });

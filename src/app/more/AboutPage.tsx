@@ -6,6 +6,7 @@ import { startUpdate } from '@/auth/UpdatePrompt';
 import { releaseLabel, useSwUpdate } from '@/lib/sw-update';
 import { APP_VERSION, BUILD_TIME, GIT_SHA, PLAN_DOC_VERSION } from '@/lib/version';
 import { Button, Card, Page } from '@/ui/components';
+import { IconChevronRight } from '@/ui/icons';
 import { RELEASES, releaseDate } from '../whats-new';
 
 export function AboutPage() {
@@ -43,7 +44,7 @@ export function AboutPage() {
             <div className="font-semibold">{t('Có gì mới')}</div>
             <div className="truncate text-sm text-muted">{releaseDate(RELEASES[0])} · {RELEASES[0].title}</div>
           </div>
-          <span className="text-muted">›</span>
+          <IconChevronRight className="size-4 text-muted" />
         </div>
       </Card>
       <Button variant="danger" block onClick={() => void signOut()}>

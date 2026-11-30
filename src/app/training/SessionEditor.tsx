@@ -3,6 +3,7 @@ import type { ExerciseRow, SetRow } from '@/engine/types';
 import { t } from '@/i18n';
 import { Button, Card, Chip, cx, ExerciseImg, Input } from '@/ui/components';
 import { ExercisePicker, type PickResult } from '../workout/ExercisePicker';
+import { IconClose, IconPlus, IconTrash } from '@/ui/icons';
 
 export type EditorSet = { key: string; set_type: 'warmup' | 'working'; kg: number | null; reps: number | null; seconds: number | null };
 export type EditorItem = {
@@ -55,7 +56,7 @@ export function SessionEditor({
                 <div className="text-xs text-muted">{t('Bài {n}', { n: idx + 1 })}{it.rawName ? ` · ${t('anh ghi “{text}”', { text: it.rawName })}` : ''}</div>
                 <div className="font-semibold">{ex?.name ?? (it.pick && 'newName' in it.pick ? t('{name} (bài tạm mới)', { name: it.pick.newName }) : t('Chưa khớp bài — chọn bên dưới'))}</div>
               </div>
-              <Button size="sm" variant="ghost" aria-label={t('Xoá bài')} onClick={() => onChange(items.filter((x) => x.key !== it.key))}>✕</Button>
+              <Button size="sm" variant="ghost" aria-label={t('Xoá bài')} onClick={() => onChange(items.filter((x) => x.key !== it.key))}><IconTrash className="size-4" /></Button>
             </div>
             {(unmatched || !ex) && (
               <div className="mb-3">
@@ -89,7 +90,7 @@ export function SessionEditor({
                         value={(timeBased ? s.seconds : s.reps) ?? ''}
                         onChange={(e) => updateSet(it.key, s.key, timeBased ? { seconds: toNum(e.target.value) } : { reps: toNum(e.target.value) })}
                       />
-                      <button aria-label={t('Xoá hiệp')} className="px-2 text-muted" onClick={() => update(it.key, { sets: it.sets.filter((x) => x.key !== s.key) })}>✕</button>
+                      <button aria-label={t('Xoá hiệp')} className="px-2 text-muted" onClick={() => update(it.key, { sets: it.sets.filter((x) => x.key !== s.key) })}><IconClose className="size-4" /></button>
                     </div>
                     {typo && <p className="mt-1 text-xs text-warn" data-testid="typo-guard">{t('Kiểm tra lại: {msg}', { msg: typo })}</p>}
                   </div>
@@ -103,7 +104,7 @@ export function SessionEditor({
                   update(it.key, { sets: [...it.sets, { key: newKey(), set_type: 'working', kg: last?.kg ?? null, reps: last?.reps ?? null, seconds: last?.seconds ?? null }] });
                 }}
               >
-                {t('+ Hiệp')}
+                <IconPlus className="size-4" />{t('Thêm hiệp')}
               </Chip>
             </div>
             <Input className="mt-2" placeholder={t('Ghi chú bài (tuỳ chọn)')} value={it.note} onChange={(e) => update(it.key, { note: e.target.value })} />
@@ -111,7 +112,7 @@ export function SessionEditor({
         );
       })}
       <Button block onClick={() => onChange([...items, { key: newKey(), rawName: null, pick: null, templateItemPosition: null, sets: [{ key: newKey(), set_type: 'working', kg: null, reps: null, seconds: null }], note: '' }])}>
-        {t('+ Thêm bài')}
+        <IconPlus className="size-4" />{t('Thêm bài')}
       </Button>
     </div>
   );
