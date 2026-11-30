@@ -2,11 +2,11 @@
 
 All notable changes to **Personal Trainee**. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-The app ships continuously, so releases are named by date. Each one matches an entry in the in-app "Có gì mới" page (`src/app/whats-new.ts`), which has the user-facing notes in Vietnamese. **Plan** is the design doc version; **migration** is the newest file the release needs.
+The app ships continuously. Releases up to 2026-11-13 are named by date; from 1.1.0 they carry a SemVer number and a git tag (`v1.1.0`). Each one matches an entry in the in-app "Có gì mới" page (`src/app/whats-new.ts`), which has the user-facing notes in Vietnamese. **Plan** is the design doc version; **migration** is the newest file the release needs.
 
 | Release | Highlights | Plan | Migration |
 |---|---|---|---|
-| [Unreleased](#unreleased) | English UI, public repo, 1.1.0 redesign (Tide colors, set-first workout, update on tap) | v2.8 | `20261108000100` |
+| [1.1.0 · 2026-11-30](#110--2026-11-30--english-ui-and-redesign) | English UI, public repo, redesign (Tide colors, set-first workout, update on tap) | 1.1.0 | `20261108000100` |
 | [2026-11-13](#2026-11-13--flexible-sessions) | Swap sessions on any day | v2.8 | `20261108000100` |
 | [2026-11-08](#2026-11-08--friday-upper-day) | 4th gym day, `db:migrate` | v2.8 | `20261108000100` |
 | [2026-11-06](#2026-11-06--smarter-coaching) | English names, assisted machines, draft checks | v2.7 | `20261106000400` |
@@ -17,6 +17,8 @@ The app ships continuously, so releases are named by date. Each one matches an e
 ---
 
 ## Unreleased
+
+## 1.1.0 · 2026-11-30 · English UI and redesign
 
 ### Added
 - **Backfill badminton.** "+ Ghi bù" on a scheduled badminton day with nothing logged has a "Ghi buổi cầu lông" button that opens the badminton form on that date (before, only the Zone 2 / walk substitutes were offered).

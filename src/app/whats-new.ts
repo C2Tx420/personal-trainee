@@ -15,7 +15,7 @@ export const RELEASES: WhatsNewRelease[] = [
     id: '2026-11-30',
     date: '30/11/2026',
     title: t('Màn tập, Hôm nay, Tập, Cơ thể làm lại'),
-    plan: 'v2.8',
+    plan: '1.1.0',
     items: [
       { icon: '▶️', title: t('Vào thẳng hiệp đầu'), body: t('Bỏ bước "Bắt đầu bài". Thẻ hiệp nằm ngay dưới tên bài, nút "Xong hiệp · 40×12" dính đáy màn nên không phải cuộn. Chạm hình bài hoặc ⓘ để xem cách tập và ghi chú coach.') },
       { icon: '⚡', title: t('Bấm là xong, lưu ở nền'), body: t('Bấm "Xong hiệp" là đồng hồ nghỉ chạy ngay, app lưu ở nền. Mạng yếu không lưu được thì chấm hiệp đỏ lên kèm nút "Thử lại", số đã nhập vẫn giữ; còn hiệp chưa lưu thì chưa kết thúc buổi được.') },
@@ -30,7 +30,7 @@ export const RELEASES: WhatsNewRelease[] = [
     id: '2026-11-29',
     date: '29/11/2026',
     title: t('Màu mới, tự chọn lúc cập nhật'),
-    plan: 'v2.8',
+    plan: '1.1.0',
     items: [
       { icon: '🎨', title: t('Bảng màu mới'), body: t('Nền xanh navy, màu chính xanh ngọc thay cho cam. Số lớn (kg, số lần, đồng hồ nghỉ, thống kê) dùng font số riêng, dễ đọc hơn khi đang tập. Icon app cũng đổi màu.') },
       { icon: '⬆️', title: t('Cập nhật khi anh muốn'), body: t('Có bản mới thì app hiện thẻ "Có phiên bản mới" phía dưới, bấm "Cập nhật ngay" mới cài; bấm ✕ để lúc khác. App không còn tự khoá màn để cài. Thẻ không hiện trong lúc tập; nút cập nhật luôn có ở Thêm → Cài đặt & giới thiệu.'), to: '/more/about' },
