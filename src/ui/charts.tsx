@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatNumberVN } from '@/engine/math';
 
 const axis = { stroke: 'var(--muted)', fontSize: 11, tickLine: false, axisLine: false } as const;
 const tooltip = {
@@ -7,6 +8,15 @@ const tooltip = {
 };
 
 export type Point = { label: string } & Record<string, number | null | string>;
+
+/** Locale-formatted tick ("35,2kg"); the axis is sized to the longest tick so nothing gets clipped. */
+const tick = (unit?: string) => (v: number) => `${formatNumberVN(v, 1)}${unit ?? ''}`;
+function axisWidth(data: Point[], keys: string[], unit?: string): number {
+  const values = data.flatMap((d) => keys.map((k) => d[k])).filter((v): v is number => typeof v === 'number');
+  // ticks can carry one decimal even when the data has none (35 → "35,2kg")
+  const longest = Math.max(0, ...values.map((v) => tick(unit)(Math.floor(Math.abs(v)) + 0.5).length));
+  return Math.max(32, Math.round(longest * 7.4) + 10);
+}
 
 export function SimpleLine({
   data,
@@ -29,7 +39,12 @@ export function SimpleLine({
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--line)" vertical={false} />
           <XAxis dataKey="label" {...axis} />
-          <YAxis {...axis} width={36} domain={domain ?? ['auto', 'auto']} unit={unit} />
+          <YAxis
+            {...axis}
+            width={axisWidth(data, lines.map((l) => l.key), unit)}
+            domain={domain ?? ['auto', 'auto']}
+            tickFormatter={tick(unit)}
+          />
           <Tooltip {...tooltip} />
           {refY?.map((r) => (
             <ReferenceLine key={r.label} y={r.y} stroke="var(--ok)" strokeDasharray="4 4" label={{ value: r.label, fill: 'var(--ok)', fontSize: 10, position: 'insideTopRight' }} />
@@ -61,7 +76,7 @@ export function SimpleBars({ data, dataKey, name, height = 180, unit }: { data: 
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--line)" vertical={false} />
           <XAxis dataKey="label" {...axis} />
-          <YAxis {...axis} width={40} unit={unit} />
+          <YAxis {...axis} width={axisWidth(data, [dataKey], unit)} tickFormatter={tick(unit)} />
           <Tooltip {...tooltip} cursor={{ fill: 'var(--surface-inset)' }} />
           <Bar dataKey={dataKey} name={name} fill="var(--accent)" radius={[8, 8, 0, 0]} isAnimationActive={false} />
         </BarChart>

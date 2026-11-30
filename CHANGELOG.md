@@ -43,6 +43,7 @@ The app ships continuously, so releases are named by date. Each one matches an e
 - **Editor and agent settings untracked.** `.claude/` and `.vscode/` are now gitignored.
 
 ### Fixed
+- **Chart y-axis labels were clipped.** The axis was a fixed 36 px, so "35.2kg" showed as "5.2kg" (the top-set chart read 5.2 → 32 kg). The width now follows the longest tick, and ticks use the locale number format ("35,2kg", "1.600").
 - **e2e caught up** with the lb-stack lat pulldown (35 → 32, one pin down; coach draft on the 18 / 23 / 27 / 32 ladder) and the 2026-11-13 "Có gì mới" release.
 
 ---
