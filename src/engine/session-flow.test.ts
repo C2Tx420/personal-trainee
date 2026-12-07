@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_V1 } from '../../scripts/seed/plan-v1';
 import { parsePlanContent } from './plan-schema';
-import { flowProgress, type FlowItem, itemsToMarkDone, markPending, nextStep, type PendingSet, setKey, upsertPending, withPending } from './session-flow';
+import { flowProgress, type FlowItem, itemsToMarkDone, markPending, nextStep, type PendingSet, plannedFor, setKey, upsertPending, withoutPlannedKg, withPending } from './session-flow';
 import type { SessionItemRow, SetRow } from './types';
 
 const pull = parsePlanContent(PLAN_V1).templates.find((t) => t.key === 'pull')!;
@@ -49,6 +49,18 @@ describe('session-flow', () => {
     const sets = [done('i1', 'warmup', 1), done('i1', 'warmup', 2)];
     expect(nextStep(session, items, sets)).toMatchObject({ type: 'set', item: { id: 'i1' }, planned: { setType: 'working', index: 1 } });
     expect(nextStep(session, [fi(mkItem(0, { status: 'done' }))], [])).toEqual({ type: 'summary' });
+  });
+  it('đổi bài → bỏ kg kế hoạch của bài cũ, làm nóng tính theo kg lần trước của bài mới; đổi lại bài gốc → giữ kg', () => {
+    const swapped = withoutPlannedKg(mkItem(0, { exercise_id: 'other', substitution_reason: 'busy' }));
+    expect(swapped.target).toMatchObject({ target_kg: null, target_kg_per_set: null, sets: pull.items[0].sets });
+    const planned = plannedFor({ item: swapped, loadStepKg: 5, fallbackWorkingKg: 60 });
+    expect(planned.filter((p) => p.setType === 'working').every((p) => p.targetKg === null)).toBe(true);
+    // lat pulldown warm-up 25kg of 35kg ≈ 71% → of 60kg ≈ 42.6 → 45 on a 5kg step
+    expect(swapped.target.warmup_sets[0]).toEqual({ pct: 71, reps: 10 });
+    expect(planned.find((p) => p.setType === 'warmup')?.targetKg).toBe(45);
+    expect(plannedFor({ item: swapped, loadStepKg: 5, fallbackWorkingKg: null }).find((p) => p.setType === 'warmup')?.targetKg).toBeNull();
+    const back = mkItem(0, { substitution_reason: 'busy' });
+    expect(withoutPlannedKg(back)).toBe(back);
   });
   it('tiến độ chỉ đếm hiệp chính, bỏ bài bị bỏ qua', () => {
     const items = [fi(mkItem(0, { status: 'in_progress' })), fi(mkItem(1, { status: 'skipped' }))];

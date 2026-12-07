@@ -93,7 +93,7 @@ export function SetCard({
         id: existing?.id,
         session_id: item.session_id,
         session_item_id: item.id,
-        exercise_id: item.exercise_id,
+        exercise_id: existing?.exercise_id ?? item.exercise_id,
         set_type: planned.setType,
         set_index: planned.index,
         target_kg: planned.targetKg,

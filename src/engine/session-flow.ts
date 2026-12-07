@@ -37,6 +37,19 @@ export function orderedItems<T extends { item: SessionItemRow }>(items: T[]): T[
   );
 }
 
+/**
+ * A swapped-in exercise is another machine: drop the planned kg so its load comes from its own history.
+ * Fixed-kg warm-ups become a % of the old working kg (none known → kg left empty to type in).
+ */
+export function withoutPlannedKg(item: SessionItemRow): SessionItemRow {
+  if (!item.planned_exercise_id || item.exercise_id === item.planned_exercise_id) return item;
+  const top = item.target.target_kg;
+  const warmup_sets = item.target.warmup_sets.map(({ kg, ...w }) =>
+    kg === undefined || w.pct !== undefined ? w : top ? { ...w, pct: Math.min(100, Math.max(10, Math.round((kg / top) * 100))) } : w,
+  );
+  return { ...item, target: { ...item.target, target_kg: null, target_kg_per_set: null, warmup_sets } };
+}
+
 export function plannedFor(fi: FlowItem): PlannedSet[] {
   return plannedSets(fi.item.target, fi.loadStepKg, fi.fallbackWorkingKg, fi.assisted ?? false);
 }

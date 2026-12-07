@@ -18,6 +18,8 @@ export const RELEASES: WhatsNewRelease[] = [
     plan: '1.1.0',
     items: [
       { icon: '💪', title: t('Full upper khi lỡ buổi'), body: t('Buổi mới gộp Push và Pull: ngực, xô, lưng, vai trong một buổi. Hôm nào lỡ buổi Push hoặc Pull, bấm "Đổi buổi" và chọn Full upper (có khi lộ trình coach gửi có buổi này). Buổi chân vẫn là Legs.') },
+      { icon: '⇄', title: t('Đổi bài: kg theo bài mới'), body: t('Đổi sang máy khác thì kg gợi ý lấy theo lần gần nhất anh tập chính bài đó, không mang kg của bài cũ sang nữa. Hiệp đã tập trước khi đổi vẫn giữ.') },
+      { icon: '✏️', title: t('Sửa hiệp của bài đã xong'), body: t('Lỡ nhập sai hiệp cuối mà app đã sang bài kế: mở "Danh sách bài", bấm số đã ghi (vd. 40×12) để sửa.') },
     ],
   },
   {

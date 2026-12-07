@@ -6,7 +6,7 @@ import { formatNumberVN } from '@/engine/math';
 import { formatSet, lastPerformance, prefillKg, progressionHint } from '@/engine/progression';
 import { personalRecords } from '@/engine/progress';
 import { reflectionLocked, reviewedWeeks } from '@/engine/reflection';
-import { type FlowItem, type FlowStep, flowProgress, itemBadge, itemsToMarkDone, markPending, nextStep, orderedItems, type PendingSet, plannedFor, remainingSets, setKey, upsertPending, withPending } from '@/engine/session-flow';
+import { type FlowItem, type FlowStep, flowProgress, itemBadge, itemsToMarkDone, markPending, nextStep, orderedItems, type PendingSet, plannedFor, remainingSets, setKey, upsertPending, withoutPlannedKg, withPending } from '@/engine/session-flow';
 import { SESSION_KIND_LABEL } from '@/engine/schedule';
 import type { TemplateWarmup } from '@/engine/plan-schema';
 import { FEEL_LABEL, KG_CHANGE_LABEL, SUBSTITUTION_LABEL, type ExerciseRow, type SessionItemRow, type SetRow } from '@/engine/types';
@@ -52,7 +52,7 @@ export function WorkoutFlowPage() {
   const plan = useActivePlan();
   const weights = useWeights();
   const reviews = useReviews();
-  const items = useMemo(() => detail.data?.items ?? [], [detail.data]);
+  const items = useMemo(() => (detail.data?.items ?? []).map(withoutPlannedKg), [detail.data]);
   const dbSets = useMemo(() => detail.data?.sets ?? [], [detail.data]);
   const [pending, setPending] = useState<PendingSet[]>([]);
   const sets = useMemo(() => withPending(dbSets, pending), [dbSets, pending]);
@@ -315,6 +315,8 @@ export function WorkoutFlowPage() {
     const last = lastFor(item.exercise_id);
     const hint = progressionHint(item.target, last, exercise?.load_step_kg ?? 2.5, !!exercise?.is_assisted);
     const doneHere = sets.filter((s) => s.session_item_id === item.id && s.completed);
+    // sets logged before a swap belong to the old machine: never carry their kg over
+    const doneSameEx = doneHere.filter((s) => s.exercise_id === item.exercise_id);
     const fi = flowItems.find((f) => f.item.id === item.id)!;
     const allPlanned = plannedFor(fi);
     const lastSet =
@@ -380,12 +382,12 @@ export function WorkoutFlowPage() {
               exercise={exercise}
               planned={nextPlanned}
               workingTotal={step.workingTotal}
-              initialKg={prefillKg(nextPlanned, doneHere, last)}
+              initialKg={prefillKg(nextPlanned, doneSameEx, last)}
               lastSet={lastSet}
               history={pastSets(item.exercise_id)}
               initialReason={
                 nextPlanned.setType === 'working'
-                  ? (doneHere.filter((x) => x.set_type === 'working').sort((a, b) => a.set_index - b.set_index).at(-1)?.kg_change_reason ?? null)
+                  ? (doneSameEx.filter((x) => x.set_type === 'working').sort((a, b) => a.set_index - b.set_index).at(-1)?.kg_change_reason ?? null)
                   : null
               }
               sticky
@@ -418,6 +420,7 @@ export function WorkoutFlowPage() {
   const currentExercise = currentItem ? ex.byId.get(currentItem.exercise_id) : undefined;
   const editItem = editSet ? items.find((i) => i.id === editSet.session_item_id) : null;
   const editPlanned = editSet && editItem ? plannedFor(flowItems.find((f) => f.item.id === editItem.id)!).find((p) => p.setType === editSet.set_type && p.index === editSet.set_index) : null;
+  const editExercise = editSet ? ex.byId.get(editSet.exercise_id) : undefined;
   const subOriginal = subItem ? ex.byId.get(subItem.exercise_id) : undefined;
 
   return (
@@ -509,11 +512,11 @@ export function WorkoutFlowPage() {
       </Sheet>
 
       <Sheet open={!!editSet} onClose={() => setEditSet(null)} title={t('Sửa hiệp đã ghi')}>
-        {editSet && editItem && editPlanned && ex.byId.get(editItem.exercise_id) && (
+        {editSet && editItem && editPlanned && editExercise && (
           <SetCard
             item={editItem}
-            exercise={ex.byId.get(editItem.exercise_id)!}
-            history={pastSets(editItem.exercise_id)}
+            exercise={editExercise}
+            history={pastSets(editSet.exercise_id)}
             planned={editPlanned}
             workingTotal={editItem.target.sets}
             initialKg={editSet.weight_kg}
@@ -535,9 +538,12 @@ export function WorkoutFlowPage() {
             const badge = itemBadge(item, currentItem);
             const e = ex.byId.get(item.exercise_id);
             const label = { done: t('xong'), current: t('đang tập'), pending: t('chờ'), skipped: t('bỏ'), substituted: t('đã đổi'), deferred: t('để sau') }[badge];
+            const logged = sets
+              .filter((s) => s.session_item_id === item.id && s.completed)
+              .sort((a, b) => a.set_type.localeCompare(b.set_type) || a.set_index - b.set_index);
             return (
+              <div key={item.id}>
               <button
-                key={item.id}
                 disabled={item.status === 'done' || item.status === 'skipped'}
                 onClick={() => {
                   setFocusId(item.id);
@@ -553,9 +559,34 @@ export function WorkoutFlowPage() {
                 </span>
                 <Badge tone={badge === 'done' ? 'ok' : badge === 'current' ? 'accent' : badge === 'skipped' ? 'bad' : badge === 'substituted' ? 'info' : 'muted'}>{label}</Badge>
               </button>
+              {logged.length > 0 && (
+                <div className="-mt-1 flex flex-wrap gap-1.5 pr-3 pb-2.5 pl-[5.25rem]">
+                  {logged.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-label={`${setLabel({ setType: s.set_type, index: s.set_index })}: ${formatSet(s)}`}
+                      onClick={() => {
+                        setOverview(false);
+                        if (pendingOf(s) === 'failed') retryFailed();
+                        else setEditSet(s);
+                      }}
+                      className={cx(
+                        'tabular rounded-full border px-2.5 py-1 text-xs',
+                        pendingOf(s) === 'failed' ? 'border-bad/40 text-bad' : 'border-white/10 bg-white/[0.04]',
+                        s.set_type === 'warmup' && 'text-muted',
+                      )}
+                    >
+                      {formatSet(s)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              </div>
             );
           })}
         </div>
+        {sets.some((s) => s.completed) && <p className="-mt-1 mb-3 text-xs text-muted">{t('Bấm số đã ghi để sửa hiệp')}</p>}
         <div className="grid gap-2">
           <Button onClick={() => { setOverview(false); setAddOpen(true); }}><IconPlus className="size-4" />{t('Thêm bài ngoài kế hoạch')}</Button>
           <Button variant="primary" onClick={() => { setOverview(false); setForceSummary(true); }}>{t('Kết thúc buổi')}</Button>

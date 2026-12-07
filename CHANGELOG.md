@@ -20,6 +20,10 @@ The app ships continuously. Releases up to 2026-11-13 are named by date; from 1.
 
 ### Added
 - **Full upper session.** New template key / session kind `full_upper` (Push + Pull in one session), offered by "Đổi buổi" once the active plan has the template. Not on the fixed schedule; Legs/badminton rules don't apply to it. Migration `20261207000100` widens the `session_templates.key` and `workout_sessions.kind` checks; `MIN_SCHEMA_VERSION` → `20261207000100`.
+- Workout list (≡): logged sets show as chips under each exercise, tap to edit, also for exercises already done.
+
+### Fixed
+- Swapping an exercise no longer carries the planned exercise's `target_kg` / `target_kg_per_set` over: the substitute's kg comes from its own last session, and sets logged before the swap keep their original `exercise_id` when edited.
 
 ## 1.1.0 · 2026-11-30 · English UI and redesign
 

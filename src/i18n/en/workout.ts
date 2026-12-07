@@ -37,6 +37,7 @@ export const WORKOUT: Dict = {
   "Bỏ bài này?": "Skip this exercise?",
   "Lý do khác…": "Other reason…",
   "Sửa hiệp đã ghi": "Edit logged set",
+  "Bấm số đã ghi để sửa hiệp": "Tap a logged set to edit it",
   "Lưu": "Save",
   "xong": "done",
   "đang tập": "in progress",
