@@ -7,6 +7,7 @@ export const KIND_COLOR: Record<SessionKind, string> = {
   pull: 'var(--kind-pull)',
   pull_light: 'var(--kind-pull)',
   upper: 'var(--kind-upper)',
+  full_upper: 'var(--kind-upper)',
   legs: 'var(--kind-legs)',
   badminton: 'var(--kind-badminton)',
   walk: 'var(--kind-light)',

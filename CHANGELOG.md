@@ -18,6 +18,9 @@ The app ships continuously. Releases up to 2026-11-13 are named by date; from 1.
 
 ## Unreleased
 
+### Added
+- **Full upper session.** New template key / session kind `full_upper` (Push + Pull in one session), offered by "Đổi buổi" once the active plan has the template. Not on the fixed schedule; Legs/badminton rules don't apply to it. Migration `20261207000100` widens the `session_templates.key` and `workout_sessions.kind` checks; `MIN_SCHEMA_VERSION` → `20261207000100`.
+
 ## 1.1.0 · 2026-11-30 · English UI and redesign
 
 ### Added

@@ -22,6 +22,11 @@ warm up bằng 10p đi bộ tốc độ 3.5-5`;
 describe('quick-log-parser', () => {
   const r = parseQuickLog(MONDAY, '2026-10-27');
 
+  it('"full upper" / "full thân trên" → buổi full_upper, không nhầm upper', () => {
+    expect(parseQuickLog('7/12 Full upper\nMáy đẩy ngực 32x12', '2026-12-07').kind).toBe('full_upper');
+    expect(parseQuickLog('7/12 Full thân trên', '2026-12-07').kind).toBe('full_upper');
+  });
+
   it('"13/11 thân trên" → buổi upper', () => {
     expect(parseQuickLog('13/11 Thân trên\nMáy đẩy ngực 27x10', '2026-11-13').kind).toBe('upper');
   });

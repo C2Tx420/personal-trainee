@@ -27,7 +27,7 @@ export function lightenTemplate(tpl: PlanTemplate): PlanTemplate {
 }
 
 export const SESSION_KINDS = [
-  'push', 'pull', 'legs', 'upper', 'push_light', 'pull_light', 'badminton', 'walk', 'zone2', 'core',
+  'push', 'pull', 'legs', 'upper', 'full_upper', 'push_light', 'pull_light', 'badminton', 'walk', 'zone2', 'core',
 ] as const;
 export type SessionKind = (typeof SESSION_KINDS)[number];
 
@@ -37,6 +37,7 @@ export const SESSION_KIND_LABEL_VI: Record<SessionKind, string> = {
   pull: 'Pull',
   legs: 'Legs',
   upper: 'Thân trên', // i18n-ignore
+  full_upper: 'Full upper',
   push_light: 'Push nhẹ', // i18n-ignore
   pull_light: 'Pull nhẹ', // i18n-ignore
   badminton: 'Cầu lông', // i18n-ignore
@@ -50,6 +51,7 @@ export const SESSION_KIND_LABEL: Record<SessionKind, string> = {
   pull: 'Pull',
   legs: 'Legs',
   upper: t('Thân trên'),
+  full_upper: 'Full upper',
   push_light: t('Push nhẹ'),
   pull_light: t('Pull nhẹ'),
   badminton: t('Cầu lông'),

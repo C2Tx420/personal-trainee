@@ -24,7 +24,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -187,7 +188,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -350,7 +352,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -513,7 +516,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -676,7 +680,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -839,7 +844,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -1002,7 +1008,8 @@
                     "push",
                     "pull",
                     "legs",
-                    "upper"
+                    "upper",
+                    "full_upper"
                   ]
                 }
               },
@@ -1173,7 +1180,8 @@
               "push",
               "pull",
               "legs",
-              "upper"
+              "upper",
+              "full_upper"
             ]
           },
           "name": {

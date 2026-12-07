@@ -1,6 +1,9 @@
 import type { Dict } from '../util';
 
 export const WHATS_NEW: Dict = {
+  'Thêm buổi Full upper': 'New Full upper session',
+  'Full upper khi lỡ buổi': 'Full upper when you miss a day',
+  'Buổi mới gộp Push và Pull: ngực, xô, lưng, vai trong một buổi. Hôm nào lỡ buổi Push hoặc Pull, bấm "Đổi buổi" và chọn Full upper (có khi lộ trình coach gửi có buổi này). Buổi chân vẫn là Legs.': 'A new session that combines Push and Pull: chest, lats, back and shoulders in one go. Missed a Push or Pull day? Tap "Swap session" and pick Full upper (once the coach\'s plan includes it). Legs is still the leg session.',
   'Hôm nay: bấm là tập': 'Today: one tap to start',
   'Lịch tuần ở đầu trang (chạm ngày để xem buổi). Buổi hôm nay là một thẻ lớn tô màu theo loại buổi, nút "Bắt đầu buổi tập" luôn ở màn đầu; danh sách bài gập lại, bấm ⌄ để mở. Các nhắc (lộ trình chờ duyệt, nhận xét coach, InBody, ảnh, cân thứ Hai) gom vào một mục "Cần làm".': 'A week strip sits on top (tap a day to see its session). Today\'s session is one big card colored by session type, with "Start workout" always on the first screen; the exercise list folds away, tap ⌄ to open it. Nudges (plan to review, coach review, InBody, photos, Monday weigh-in) are gathered in one "To do" list.',
   'Tập: gọn, có nút +': 'Training: tidier, with a + button',

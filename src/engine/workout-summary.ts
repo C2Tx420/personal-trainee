@@ -80,7 +80,7 @@ export function sessionSummary(
   };
 }
 
-const STRENGTH_KINDS = new Set(['push', 'pull', 'legs', 'upper', 'push_light', 'pull_light']);
+const STRENGTH_KINDS = new Set(['push', 'pull', 'legs', 'upper', 'full_upper', 'push_light', 'pull_light']);
 
 /**
  * Planned sessions in a week: gym days only. Badminton is light activity on a day off, not a main session

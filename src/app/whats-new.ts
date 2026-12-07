@@ -12,6 +12,15 @@ export type WhatsNewRelease = { id: string; date: string; title: string; plan: s
 
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-12-07',
+    date: '07/12/2026',
+    title: t('Thêm buổi Full upper'),
+    plan: '1.1.0',
+    items: [
+      { icon: '💪', title: t('Full upper khi lỡ buổi'), body: t('Buổi mới gộp Push và Pull: ngực, xô, lưng, vai trong một buổi. Hôm nào lỡ buổi Push hoặc Pull, bấm "Đổi buổi" và chọn Full upper (có khi lộ trình coach gửi có buổi này). Buổi chân vẫn là Legs.') },
+    ],
+  },
+  {
     id: '2026-11-30',
     date: '30/11/2026',
     title: t('Màn tập, Hôm nay, Tập, Cơ thể làm lại'),
