@@ -71,8 +71,8 @@ test('02 Hôm nay (luôn giao diện tối, kể cả khi máy để chế độ
   await expect(page.getByText('Cable Lat Pulldown').first()).toBeVisible();
   await expect(page.getByText(/Noel · 25\/12/)).toBeVisible();
   await expect(page.getByText(/Còn 59 ngày/)).toBeVisible();
-  await expect(page.getByText('Tiến độ từ 26/10')).toBeVisible();
-  await expect(page.getByTestId('progress-card')).toContainText('mỗi bài tập 2 buổi là so được');
+  // nothing to compare yet (one weigh-in, no lift done twice) → no progress card
+  await expect(page.getByTestId('progress-card')).toHaveCount(0);
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(13, 19, 34)');
   await shot(page, '04-today', 'Hôm nay — buổi Pull, khởi động, đếm ngược mốc Noel (bảng màu Tide)');
 
@@ -155,6 +155,8 @@ test('04 luồng tập Pull: khởi động → làm nóng → đổi kg → ti�
   await completeSet(page);
   await expect(page.getByText('Hiệp chính 2/3', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'kg', exact: true })).toHaveValue('32');
+  // reason carried over → one line, tap to change
+  await expect(page.getByRole('button', { name: 'Đổi lý do' })).toContainText('Nặng quá');
   await completeSet(page);
   await completeSet(page);
 });
@@ -172,7 +174,7 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
   await dlg.getByRole('button', { name: 'Đổi & tập' }).click();
   await expect(page.getByRole('heading', { name: 'Máy chèo ngồi Impulse' })).toBeVisible();
   await expect(page.getByText(/Thay cho Chest-Supported Machine Row/)).toBeVisible();
-  await shot(page, '14-provisional', 'Bài tạm đã thay — giữ số hiệp, kg từ mục tiêu');
+  await shot(page, '14-provisional', 'Bài tạm đã thay — kg không lấy theo bài cũ; lần đầu thì tự nhập');
   await page.getByRole('button', { name: 'Để sau', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Seated Cable Row' })).toBeVisible();
@@ -242,7 +244,12 @@ test('05 đổi bài (gõ máy thay thế) · để sau · bỏ bài · danh sá
 
   // the deferred exercise comes back at the end of the session
   await expect(page.getByRole('heading', { name: 'Máy chèo ngồi Impulse' })).toBeVisible();
-  for (let i = 0; i < 5; i++) await completeSet(page);
+  // never done before: no kg carried over from the replaced machine
+  await expect(page.getByText(/^Lần đầu tập bài này/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'kg', exact: true })).toHaveValue('');
+  for (let i = 0; i < 2; i++) await completeSet(page);
+  await page.getByRole('textbox', { name: 'kg', exact: true }).fill('30');
+  for (let i = 0; i < 3; i++) await completeSet(page);
 });
 
 test('06 tổng kết + chi tiết buổi', async () => {
@@ -250,7 +257,8 @@ test('06 tổng kết + chi tiết buổi', async () => {
   // plan deviations are folded under one line
   await page.getByText(/^Khác kế hoạch: 1 đổi bài · 6 hiệp đổi kg/).click();
   await expect(page.getByText(/Chest-Supported Machine Row → /)).toBeVisible();
-  await expect(page.getByText(/kế hoạch 35kg → thực tế/)).toHaveCount(3);
+  // one line per exercise, not per set
+  await expect(page.getByText(/hiệp 1, 2, 3: kế hoạch 35kg → thực tế/)).toHaveCount(1);
   await page.getByLabel('Cảm nhận sau buổi').fill('Hơi mệt, ngủ 6 tiếng');
   await shot(page, '16-summary', 'Tổng kết: bài đổi, kg khác kế hoạch, khối lượng, cảm nhận');
   await page.getByRole('button', { name: 'Lưu & kết thúc' }).click();

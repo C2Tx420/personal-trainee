@@ -1,3 +1,4 @@
+import type { PlanItem } from './plan-schema';
 import type { SessionItemRow, SessionRow, SetRow } from './types';
 import { plannedSets, type PlannedSet } from './warmup';
 
@@ -48,6 +49,13 @@ export function withoutPlannedKg(item: SessionItemRow): SessionItemRow {
     kg === undefined || w.pct !== undefined ? w : top ? { ...w, pct: Math.min(100, Math.max(10, Math.round((kg / top) * 100))) } : w,
   );
   return { ...item, target: { ...item.target, target_kg: null, target_kg_per_set: null, warmup_sets } };
+}
+
+/** Change an exercise's working-set count for this session; a per-set kg list is cut or extended with its last kg. */
+export function withSetCount(target: PlanItem, sets: number): PlanItem {
+  const n = Math.min(10, Math.max(1, sets));
+  const perSet = target.target_kg_per_set;
+  return { ...target, sets: n, target_kg_per_set: perSet ? Array.from({ length: n }, (_, i) => perSet[Math.min(i, perSet.length - 1)]) : null };
 }
 
 export function plannedFor(fi: FlowItem): PlannedSet[] {

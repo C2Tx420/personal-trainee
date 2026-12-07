@@ -67,6 +67,10 @@ export function BodyPage() {
   const chart = logs
     .filter((l) => l.log_date >= from)
     .map((l) => ({ label: formatVN(l.log_date), kg: l.weight_kg, target: targetAt(l.log_date) }));
+  // at least a 2 kg axis, so a 0,8 kg drop doesn't look like a cliff
+  const ys = chart.flatMap((p) => [p.kg, p.target]).filter((v): v is number => typeof v === 'number');
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const weightDomain: [number, number] | undefined = ys.length && Math.max(...ys) - Math.min(...ys) < 2 ? [Math.floor(mid - 1), Math.ceil(mid + 1)] : undefined;
 
   async function save() {
     const w = Number(kg.replace(',', '.'));
@@ -190,7 +194,7 @@ export function BodyPage() {
         </div>
         {tab === 'weight' ? (
           chart.length ? (
-            <SimpleLine data={chart} lines={[{ key: 'kg', name: t('Cân nặng') }, { key: 'target', name: t('Mục tiêu'), color: 'var(--ok)', dashed: true }]} unit="" />
+            <SimpleLine data={chart} lines={[{ key: 'kg', name: t('Cân nặng') }, { key: 'target', name: t('Mục tiêu'), color: 'var(--ok)', dashed: true }]} unit="" domain={weightDomain} />
           ) : (
             <Empty>{t('Chưa có số cân trong khoảng này')}</Empty>
           )

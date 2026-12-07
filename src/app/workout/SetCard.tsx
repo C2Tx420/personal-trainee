@@ -8,7 +8,7 @@ import { type ExerciseRow, type Feel, FEEL_LABEL, KG_CHANGE_LABEL, type KgChange
 import { type PlannedSet, setLabel } from '@/engine/warmup';
 import { t } from '@/i18n';
 import { Button, Chip, cx, Input, Stepper, StickyFooter } from '@/ui/components';
-import { IconNote } from '@/ui/icons';
+import { IconEdit, IconNote } from '@/ui/icons';
 import { fmtKg } from '../shared';
 
 /**
@@ -58,6 +58,8 @@ export function SetCard({
   const [showNote, setShowNote] = useState(!!existing?.note);
   const [reason, setReason] = useState<KgChangeReason | null>(existing?.kg_change_reason ?? initialReason);
   const [reasonNote, setReasonNote] = useState(existing?.kg_change_note ?? '');
+  // a reason carried over (or already logged) shows as one line; tap to change it
+  const [reasonOpen, setReasonOpen] = useState(!(existing?.kg_change_reason ?? initialReason));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // typo guard: ask once per value ("Đúng rồi — lưu"), never block
@@ -107,6 +109,7 @@ export function SetCard({
         feel,
         note: note.trim() || null,
         completed: true,
+        completed_at: existing?.completed_at,
       });
     } catch (e) {
       setError(t('Chưa lưu được — {error}. Số đã nhập vẫn giữ, bấm lại để thử.', { error: (e as Error).message }));
@@ -197,7 +200,22 @@ export function SetCard({
         <Stepper label={timeBased ? t('giây') : t('lần')} unit={timeBased ? t('giây') : t('lần')} value={reps} onChange={setReps} step={timeBased ? 5 : 1} />
       </div>
 
-      {deviates && (
+      {deviates && reason && !reasonOpen && (
+        <button
+          type="button"
+          aria-label={t('Đổi lý do')}
+          onClick={() => setReasonOpen(true)}
+          className="tabular mt-3 flex w-full items-center gap-2 rounded-ctl border border-warn/25 bg-warn-soft px-3 py-2 text-left text-sm text-warn"
+          data-testid="kg-change"
+        >
+          <span className="min-w-0 flex-1 truncate">
+            {fmtKg(planned.targetKg)} → {fmtKg(kg)}kg · <b>{KG_CHANGE_LABEL[reason]}</b>
+            {reasonNote ? ` — ${reasonNote}` : ''}
+          </span>
+          <IconEdit className="size-4 shrink-0" />
+        </button>
+      )}
+      {deviates && (!reason || reasonOpen) && (
         <div className="mt-3 rounded-ctl border border-warn/25 bg-warn-soft p-3" data-testid="kg-change">
           <div className="mb-2 text-sm font-semibold text-warn">
             {t('Mục tiêu {target}kg → thực tế {actual}kg · vì sao?', { target: fmtKg(planned.targetKg), actual: fmtKg(kg) })}

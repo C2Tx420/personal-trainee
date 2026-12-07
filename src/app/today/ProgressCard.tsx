@@ -33,61 +33,50 @@ export function ProgressCard({
   const since = [weights[0]?.log_date, firstSession].filter(Boolean).sort()[0];
   if (!since) return null;
 
+  // rows only once there is something to compare — the first weeks show no card at all
+  if (!body.weight && !body.waist && lifts.length === 0) return null;
+
   const row = 'tabular flex items-baseline justify-between gap-3 py-1.5 text-sm';
   return (
     <>
       <SectionTitle>{t('Tiến độ từ {date}', { date: formatVN(since) })}</SectionTitle>
       <Card onClick={() => nav('/body')}>
         <div className="divide-y divide-line" data-testid="progress-card">
-          <div className={row}>
-            <span className="text-muted">{t('Cân (TB tuần)')}</span>
-            {body.weight ? (
+          {body.weight && (
+            <div className={row}>
+              <span className="text-muted">{t('Cân (TB tuần)')}</span>
               <span>
                 {formatNumberVN(body.weight.firstAvg, 1)} → <b>{formatNumberVN(body.weight.lastAvg, 1)} kg</b>{' '}
                 <span className={cx(body.weight.delta < 0 ? 'text-ok' : 'text-warn')}>{signed(body.weight.delta)}</span>
               </span>
-            ) : (
-              <span>
-                {body.weightThisWeek !== null && <b>{formatNumberVN(body.weightThisWeek, 1)} kg</b>}
-                <span className="text-muted"> · {t('so được từ tuần 2')}</span>
-              </span>
-            )}
-          </div>
-          <div className={row}>
-            <span className="text-muted">{t('Vòng eo')}</span>
-            {body.waist ? (
+            </div>
+          )}
+          {body.waist && (
+            <div className={row}>
+              <span className="text-muted">{t('Vòng eo')}</span>
               <span>
                 {formatNumberVN(body.waist.first, 1)} → <b>{formatNumberVN(body.waist.last, 1)} cm</b>{' '}
                 <span className={cx(body.waist.delta < 0 ? 'text-ok' : 'text-muted')}>{signed(body.waist.delta)}</span>
               </span>
-            ) : (
-              <span className="text-muted">{t('cần 2 lần đo (2 tuần/lần)')}</span>
-            )}
-          </div>
-          {lifts.length === 0 ? (
-            <div className={row}>
-              <span className="text-muted">{t('Sức mạnh')}</span>
-              <span className="text-muted">{t('mỗi bài tập 2 buổi là so được')}</span>
             </div>
-          ) : (
-            lifts.map((l) => (
-              <div key={l.exerciseId} className={row}>
-                <span className="min-w-0 truncate text-muted">{byId.get(l.exerciseId)?.name ?? '?'}</span>
-                <span className="shrink-0">
-                  {l.first.kg === l.last.kg ? (
-                    <>
-                      {fmtKg(l.last.kg)} kg: {l.first.reps} → <b>{t('{n} lần', { n: l.last.reps })}</b>
-                    </>
-                  ) : (
-                    <>
-                      {fmtKg(l.first.kg)} → <b>{fmtKg(l.last.kg)} kg{l.assisted && ` ${t('trợ lực')}`}</b>{' '}
-                      <span className={cx(l.pct > 0 ? 'text-ok' : 'text-warn')}>{signed(l.pct, 0)}%</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            ))
           )}
+          {lifts.map((l) => (
+            <div key={l.exerciseId} className={row}>
+              <span className="min-w-0 truncate text-muted">{byId.get(l.exerciseId)?.name ?? '?'}</span>
+              <span className="shrink-0">
+                {l.first.kg === l.last.kg ? (
+                  <>
+                    {fmtKg(l.last.kg)} kg: {l.first.reps} → <b>{t('{n} lần', { n: l.last.reps })}</b>
+                  </>
+                ) : (
+                  <>
+                    {fmtKg(l.first.kg)} → <b>{fmtKg(l.last.kg)} kg{l.assisted && ` ${t('trợ lực')}`}</b>{' '}
+                    <span className={cx(l.pct > 0 ? 'text-ok' : 'text-warn')}>{signed(l.pct, 0)}%</span>
+                  </>
+                )}
+              </span>
+            </div>
+          ))}
         </div>
       </Card>
     </>

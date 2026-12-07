@@ -268,6 +268,8 @@ export type SetInput = {
   feel: Feel | null;
   note: string | null;
   completed: boolean;
+  /** kept when editing a logged set, so the rest timer and set timing don't move */
+  completed_at?: string | null;
 };
 
 export async function saveSet(s: SetInput): Promise<void> {
@@ -275,7 +277,7 @@ export async function saveSet(s: SetInput): Promise<void> {
     await supabase
       .from('workout_sets')
       .upsert(
-        { ...s, id: s.id ?? crypto.randomUUID(), completed_at: s.completed ? new Date().toISOString() : null },
+        { ...s, id: s.id ?? crypto.randomUUID(), completed_at: s.completed ? (s.completed_at ?? new Date().toISOString()) : null },
         { onConflict: 'session_item_id,set_type,set_index' },
       ),
   );
@@ -313,6 +315,8 @@ export async function substituteItem(args: {
   reason: SubstitutionReason;
   note: string | null;
   markUnavailable: boolean;
+  /** sets / rep range / unit changed for the new exercise */
+  target?: PlanItem;
 }): Promise<void> {
   must(
     await supabase
@@ -322,6 +326,7 @@ export async function substituteItem(args: {
         substitution_reason: args.reason,
         substitution_note: args.note,
         planned_exercise_id: args.item.planned_exercise_id ?? args.item.exercise_id,
+        ...(args.target ? { target: args.target } : {}),
       })
       .eq('id', args.item.id),
   );

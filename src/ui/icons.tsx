@@ -144,6 +144,12 @@ export const IconPlus = (p: SVGProps<SVGSVGElement>) => (
   </Base>
 );
 
+export const IconMinus = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <path d="M5 12h14" />
+  </Base>
+);
+
 export const IconCheck = (p: SVGProps<SVGSVGElement>) => (
   <Base {...p}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />

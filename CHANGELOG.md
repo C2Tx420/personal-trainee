@@ -23,6 +23,8 @@ The app ships continuously. Releases up to 2026-11-13 are named by date; from 1.
 - Workout list (≡): logged sets show as chips under each exercise, tap to edit, also for exercises already done.
 
 ### Changed
+- **Workout flow.** Rest dock has "Sửa hiệp vừa rồi"; editing a logged set keeps its `completed_at`, so the rest timer keeps running. ⋯ menu adds / drops a set (session item `target.sets`, per-set kg list cut or extended); a finished exercise reopens with "+ 1 hiệp" in the list. Swap sheet edits sets / rep range and switches reps ↔ seconds with the new exercise. First-time exercises without a target show a "start light" hint. A kg-change reason carried from the previous set collapses to one line.
+- **Summary, Body, Today.** Plan deviations group per exercise (`kgChanges[].setIndexes`); "0 kỷ lục" shows minutes trained instead. Weight chart y-axis spans at least 2 kg. Today's progress card shows only rows with something to compare, and hides when there are none.
 - **Updates are required again.** A newer build now covers the app (login, PIN and every tab) with "Cập nhật ngay" and no ✕; it still installs only on tap and never inside the workout flow. If installing keeps failing, "Dùng tạm bản cũ" lets him carry on until the app is reopened. Replaces the dismissible card of 1.1.0 (U15).
 
 ### Fixed

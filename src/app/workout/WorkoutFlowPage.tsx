@@ -6,7 +6,7 @@ import { formatNumberVN } from '@/engine/math';
 import { formatSet, lastPerformance, prefillKg, progressionHint } from '@/engine/progression';
 import { personalRecords } from '@/engine/progress';
 import { reflectionLocked, reviewedWeeks } from '@/engine/reflection';
-import { type FlowItem, type FlowStep, flowProgress, itemBadge, itemsToMarkDone, markPending, nextStep, orderedItems, type PendingSet, plannedFor, remainingSets, setKey, upsertPending, withoutPlannedKg, withPending } from '@/engine/session-flow';
+import { type FlowItem, type FlowStep, flowProgress, itemBadge, itemsToMarkDone, markPending, nextStep, orderedItems, type PendingSet, plannedFor, remainingSets, setKey, upsertPending, withoutPlannedKg, withPending, withSetCount } from '@/engine/session-flow';
 import { SESSION_KIND_LABEL } from '@/engine/schedule';
 import type { TemplateWarmup } from '@/engine/plan-schema';
 import { FEEL_LABEL, KG_CHANGE_LABEL, SUBSTITUTION_LABEL, type ExerciseRow, type SessionItemRow, type SetRow } from '@/engine/types';
@@ -17,7 +17,7 @@ import { formatVN } from '@/engine/dates';
 import { t } from '@/i18n';
 import { useNow, useWakeLock } from '@/lib/hooks';
 import { ActionSheet, Badge, Banner, Button, Card, Chip, cx, ErrorBox, ExerciseImg, GLASS_HEADER, Hero, IconButton, Input, Sheet, Spinner, Stat, StickyFooter, TextArea } from '@/ui/components';
-import { IconBack, IconCheck, IconClock, IconClose, IconInfo, IconList, IconMore, IconPlus, IconSwap, IconTrash } from '@/ui/icons';
+import { IconBack, IconCheck, IconClock, IconClose, IconInfo, IconList, IconMinus, IconMore, IconPlus, IconSwap, IconTrash } from '@/ui/icons';
 import { KIND_COLOR } from '@/ui/kind';
 import { fmtKg, itemSummary } from '../shared';
 import { REFLECTION_PLACEHOLDER } from '../training/ReflectionCard';
@@ -193,6 +193,25 @@ export function WorkoutFlowPage() {
     await refresh();
   }
 
+  /** Writes go to the stored target: `items` has the planned kg of a swapped exercise dropped. */
+  const stored = (itemId: string) => detail.data!.items.find((i) => i.id === itemId)!;
+  const workingDone = (itemId: string) => sets.filter((s) => s.session_item_id === itemId && s.completed && s.set_type === 'working').length;
+  const canDropSet = (item: SessionItemRow) => item.target.sets - 1 >= Math.max(1, workingDone(item.id));
+
+  async function changeSets(item: SessionItemRow, delta: 1 | -1) {
+    if (delta < 0 && !canDropSet(item)) return;
+    const reopen = delta > 0 && item.status === 'done';
+    await updateItem(item.id, {
+      target: withSetCount(stored(item.id).target, item.target.sets + delta),
+      ...(reopen ? { status: 'in_progress' as const, finished_at: null } : {}),
+    });
+    if (reopen) {
+      setFocusId(item.id);
+      setForceSummary(false);
+    }
+    await refresh();
+  }
+
   async function skip() {
     if (!skipItem) return;
     const hasSets = sets.some((s) => s.session_item_id === skipItem.id && s.completed);
@@ -252,9 +271,10 @@ export function WorkoutFlowPage() {
               <div className="num text-[28px] leading-none">{sum.workingSetsDone}/{sum.workingSetsPlanned}</div>
               <div className="text-xs text-muted">{t('hiệp chính')}</div>
             </div>
+            {/* a 0 here reads like a bad session — show the time instead */}
             <div>
-              <div className="num text-[28px] leading-none">{records.length}</div>
-              <div className="text-xs text-muted">{t('kỷ lục')}</div>
+              <div className="num text-[28px] leading-none">{records.length || (sum.durationMin ?? '—')}</div>
+              <div className="text-xs text-muted">{records.length ? t('kỷ lục') : t('phút tập')}</div>
             </div>
           </div>
         </Hero>
@@ -271,7 +291,7 @@ export function WorkoutFlowPage() {
         {(sum.itemsSubstituted.length > 0 || sum.kgChanges.length > 0) && (
           <details className="glass rounded-card mb-3 px-4 py-3 text-sm">
             <summary className="cursor-pointer font-semibold">
-              {t('Khác kế hoạch: {n} đổi bài · {m} hiệp đổi kg', { n: sum.itemsSubstituted.length, m: sum.kgChanges.length })}
+              {t('Khác kế hoạch: {n} đổi bài · {m} hiệp đổi kg', { n: sum.itemsSubstituted.length, m: sum.kgChanges.reduce((a, k) => a + k.setIndexes.length, 0) })}
             </summary>
             {sum.itemsSubstituted.map((x, i) => (
               <div key={`s${i}`} className="mt-1">
@@ -281,7 +301,7 @@ export function WorkoutFlowPage() {
             ))}
             {sum.kgChanges.map((k, i) => (
               <div key={`k${i}`} className="tabular mt-1">
-                {k.exercise} · {t('hiệp {n}: kế hoạch {kg}kg → thực tế', { n: k.setIndex, kg: fmtKg(k.targetKg) })} <b>{fmtKg(k.actualKg)}kg</b> ({KG_CHANGE_LABEL[k.reason]}
+                {k.exercise} · {t('hiệp {n}: kế hoạch {kg}kg → thực tế', { n: k.setIndexes.join(', '), kg: fmtKg(k.targetKg) })} <b>{fmtKg(k.actualKg)}kg</b> ({KG_CHANGE_LABEL[k.reason]}
                 {k.note ? `: ${k.note}` : ''})
               </div>
             ))}
@@ -324,6 +344,7 @@ export function WorkoutFlowPage() {
         ? (last.sets.find((s) => s.set_index === step.planned.index) ?? [...last.sets].sort((a, b) => a.set_index - b.set_index).at(-1) ?? null)
         : null;
     const nextPlanned = step.planned;
+    const timeBasedItem = item.target.unit === 'seconds';
     body = (
       <div>
         <div className="mb-2 flex items-start gap-3">
@@ -361,6 +382,9 @@ export function WorkoutFlowPage() {
           </button>
         )}
         {hint && <p className="mb-1 text-[13px] font-medium text-accent">{hint}</p>}
+        {!last && !timeBasedItem && nextPlanned.targetKg === null && doneSameEx.length === 0 && (
+          <p className="mb-1 text-[13px] text-info">{t('Lần đầu tập bài này: chọn mức nhẹ, làm thử hiệp đầu rồi chỉnh. Kg hôm nay thành mốc cho lần sau.')}</p>
+        )}
         {exercise && !exercise.available_at_gym && !item.substitution_reason && (
           <Banner tone="warn">{t('Bài này đang đánh dấu “không có máy” — bấm ⇄ Đổi bài')}</Banner>
         )}
@@ -465,6 +489,8 @@ export function WorkoutFlowPage() {
           next={`${ex.byId.get(step.item.exercise_id)?.name} · ${setLabel(step.planned, step.workingTotal)}`}
           onAdjust={(d) => setRestExtra((x) => x + d)}
           onSkip={() => setRestDismissed(lastDone.id)}
+          justDone={formatSet(lastDone)}
+          onEdit={() => setEditSet(lastDone)}
         />
       )}
 
@@ -480,12 +506,18 @@ export function WorkoutFlowPage() {
           { label: t('Danh sách bài'), icon: <IconList />, onClick: () => setOverview(true) },
           { label: t('Thêm bài ngoài kế hoạch'), icon: <IconPlus />, onClick: () => setAddOpen(true) },
           { label: t('Kết thúc buổi'), icon: <IconClock />, onClick: () => setForceSummary(true) },
-          ...(currentItem ? [{ label: t('Bỏ bài'), icon: <IconTrash />, tone: 'bad' as const, onClick: () => setSkipItem(currentItem) }] : []),
+          ...(currentItem
+            ? [
+                { label: t('Thêm 1 hiệp'), icon: <IconPlus />, disabled: currentItem.target.sets >= 10, onClick: () => void changeSets(currentItem, 1) },
+                { label: t('Bớt 1 hiệp'), icon: <IconMinus />, disabled: !canDropSet(currentItem), onClick: () => void changeSets(currentItem, -1) },
+                { label: t('Bỏ bài'), icon: <IconTrash />, tone: 'bad' as const, onClick: () => setSkipItem(currentItem) },
+              ]
+            : []),
         ]}
       />
 
       {subItem && subOriginal && (
-        <SubstituteSheet open onClose={() => setSubItem(null)} item={subItem} original={subOriginal} library={ex.list} bySlug={ex.bySlug} onDone={() => void refresh()} />
+        <SubstituteSheet open onClose={() => setSubItem(null)} item={stored(subItem.id)} original={subOriginal} library={ex.list} bySlug={ex.bySlug} onDone={() => void refresh()} />
       )}
 
       <Sheet
@@ -525,7 +557,6 @@ export function WorkoutFlowPage() {
             onSave={async (s) => {
               await saveSet(s);
               setEditSet(null);
-              setRestDismissed(lastDone?.id ?? null);
               await refresh();
             }}
           />
@@ -580,6 +611,19 @@ export function WorkoutFlowPage() {
                       {formatSet(s)}
                     </button>
                   ))}
+                  {item.status === 'done' && item.target.sets < 10 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOverview(false);
+                        void changeSets(item, 1);
+                      }}
+                      className="flex items-center gap-1 rounded-full border border-accent/40 px-2.5 py-1 text-xs font-semibold text-accent"
+                    >
+                      <IconPlus className="size-3.5" />
+                      {t('1 hiệp')}
+                    </button>
+                  )}
                 </div>
               )}
               </div>

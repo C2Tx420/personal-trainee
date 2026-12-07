@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { beep, notifyLocal, useNow } from '@/lib/hooks';
 import { Button, Ring } from '@/ui/components';
+import { IconEdit } from '@/ui/icons';
 
 const fmt = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -19,10 +20,15 @@ export function RestDock({
   next,
   onAdjust,
   onSkip,
+  justDone,
+  onEdit,
 }: {
   endsAt: number;
   totalMs: number;
   next: string;
+  /** the set just logged, e.g. "32×10" — a typo is usually noticed right here */
+  justDone: string;
+  onEdit: () => void;
   /** ±15 s */
   onAdjust: (deltaMs: number) => void;
   onSkip: () => void;
@@ -78,7 +84,10 @@ export function RestDock({
           <div className="min-w-0 flex-1">
             <div className="text-xs font-bold tracking-[0.12em] text-muted uppercase">{t('Nghỉ')}</div>
             <div className="mt-0.5 line-clamp-2 text-sm font-medium">{t('Tiếp theo: {next}', { next })}</div>
-            <div className="mt-0.5 text-xs text-muted">{t('Chỉnh hiệp tiếp ở trên trong lúc nghỉ')}</div>
+            <button type="button" onClick={onEdit} className="tabular mt-1 flex items-center gap-1.5 text-sm font-semibold text-accent">
+              <IconEdit className="size-4" />
+              {t('Sửa hiệp vừa rồi · {set}', { set: justDone })}
+            </button>
           </div>
         </div>
         {controls('md')}

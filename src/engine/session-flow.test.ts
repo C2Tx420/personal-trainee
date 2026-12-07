@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_V1 } from '../../scripts/seed/plan-v1';
 import { parsePlanContent } from './plan-schema';
-import { flowProgress, type FlowItem, itemsToMarkDone, markPending, nextStep, type PendingSet, plannedFor, setKey, upsertPending, withoutPlannedKg, withPending } from './session-flow';
+import { flowProgress, type FlowItem, itemsToMarkDone, markPending, nextStep, type PendingSet, plannedFor, setKey, upsertPending, withoutPlannedKg, withPending, withSetCount } from './session-flow';
 import type { SessionItemRow, SetRow } from './types';
+import { sessionSummary } from './workout-summary';
 
 const pull = parsePlanContent(PLAN_V1).templates.find((t) => t.key === 'pull')!;
 const mkItem = (pos: number, o: Partial<SessionItemRow> = {}): SessionItemRow => ({
@@ -91,5 +92,42 @@ describe('lưu lạc quan', () => {
     pending = upsertPending(pending, p({ ...s1, reps: 9 }));
     expect(pending).toEqual([{ set: { ...s1, reps: 9 }, state: 'saving' }]);
     expect(markPending(pending, setKey(s1), 'saved')).toEqual([]);
+  });
+});
+
+describe('đổi số hiệp trong buổi', () => {
+  const base = pull.items[0];
+  it('thêm / bớt hiệp, giới hạn 1–10', () => {
+    expect(withSetCount(base, 4).sets).toBe(4);
+    expect(withSetCount(base, 0).sets).toBe(1);
+    expect(withSetCount(base, 11).sets).toBe(10);
+  });
+  it('kg từng hiệp: cắt bớt hoặc nối thêm bằng kg hiệp cuối', () => {
+    const perSet = { ...base, sets: 3, target_kg_per_set: [23, 18, 16] };
+    expect(withSetCount(perSet, 4).target_kg_per_set).toEqual([23, 18, 16, 16]);
+    expect(withSetCount(perSet, 2).target_kg_per_set).toEqual([23, 18]);
+    expect(withSetCount(base, 4).target_kg_per_set).toBeNull();
+  });
+});
+
+describe('tổng kết: kg khác kế hoạch gộp theo bài', () => {
+  it('hiệp cùng bài, cùng kg và lý do gộp một dòng; theo thứ tự bài trong buổi', () => {
+    const items = [mkItem(0), mkItem(1)];
+    const kg = (itemId: string, exId: string, idx: number, target: number, actual: number, reason: SetRow['kg_change_reason']) =>
+      done(itemId, 'working', idx, { exercise_id: exId, target_kg: target, weight_kg: actual, kg_change_reason: reason });
+    const sets = [
+      kg('i1', 'e1', 1, 15, 18, 'too_light'),
+      kg('i0', 'e0', 1, 35, 32, 'too_heavy'),
+      kg('i1', 'e1', 2, 15, 18, 'too_light'),
+      kg('i0', 'e0', 2, 35, 32, 'too_heavy'),
+      kg('i0', 'e0', 3, 35, 27, 'too_heavy'),
+    ];
+    const names = new Map([['e0', { name: 'Kéo xô', is_time_based: false }], ['e1', { name: 'Curl', is_time_based: false }]]);
+    const sum = sessionSummary({ warmup: null, started_at: null, ended_at: null, duration_min: null }, items, sets, names);
+    expect(sum.kgChanges.map((g) => [g.exercise, g.setIndexes, g.actualKg])).toEqual([
+      ['Kéo xô', [1, 2], 32],
+      ['Kéo xô', [3], 27],
+      ['Curl', [1, 2], 18],
+    ]);
   });
 });

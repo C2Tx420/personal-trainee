@@ -12,6 +12,18 @@ export type WhatsNewRelease = { id: string; date: string; title: string; plan: s
 
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-12-07-3',
+    date: '07/12/2026',
+    title: t('Màn tập gọn và linh hoạt hơn'),
+    plan: '1.1.0',
+    items: [
+      { icon: '✏️', title: t('Sửa hiệp vừa ghi ngay lúc nghỉ'), body: t('Nhập nhầm? Bấm "Sửa hiệp vừa rồi" trên đồng hồ nghỉ. Sửa xong đồng hồ vẫn chạy tiếp, không bị đếm lại.') },
+      { icon: '➕', title: t('Thêm / bớt hiệp'), body: t('Menu ⋯ có "Thêm 1 hiệp" và "Bớt 1 hiệp". Bài đã xong vẫn làm thêm được: mở "Danh sách bài", bấm "+ 1 hiệp".') },
+      { icon: '⇄', title: t('Đổi bài: chỉnh số hiệp, số lần'), body: t('Khi đổi bài chỉnh được số hiệp và khoảng lần; đổi sang bài tính giây thì tự chuyển sang giây. Bài chưa tập lần nào có gợi ý chọn mức nhẹ để làm thử.') },
+      { icon: '🧾', title: t('Gọn hơn'), body: t('Lý do đổi kg đã chọn ở hiệp trước chỉ còn một dòng. Tổng kết gộp mỗi bài một dòng, không có kỷ lục thì hiện số phút tập. Biểu đồ cân không còn phóng to vài lạng thành dốc đứng. Khung "Tiến độ" ở Hôm nay chỉ hiện khi đã có số để so.') },
+    ],
+  },
+  {
     id: '2026-12-07-2',
     date: '07/12/2026',
     title: t('Cập nhật là bắt buộc'),

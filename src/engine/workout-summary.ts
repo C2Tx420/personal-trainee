@@ -25,10 +25,24 @@ export type SessionSummary = {
   workingSetsPlanned: number;
   volumeKg: number;
   missingKgExercises: string[];
-  kgChanges: { exercise: string; setIndex: number; targetKg: number | null; actualKg: number | null; reason: KgChangeReason; note: string | null }[];
+  /** sets of one exercise with the same planned → actual kg and reason, in workout order */
+  kgChanges: { exercise: string; setIndexes: number[]; targetKg: number | null; actualKg: number | null; reason: KgChangeReason; note: string | null }[];
   warmupDone: boolean | null;
   durationMin: number | null;
 };
+
+function groupKgChanges(items: SessionItemRow[], working: SetRow[], name: (id: string) => string): SessionSummary['kgChanges'] {
+  const position = (s: SetRow) => items.find((i) => i.id === s.session_item_id)?.position ?? 0;
+  const groups = new Map<string, SessionSummary['kgChanges'][number]>();
+  const changed = working.filter((s) => s.completed && s.kg_change_reason).sort((a, b) => position(a) - position(b) || a.set_index - b.set_index);
+  for (const s of changed) {
+    const key = [s.session_item_id, s.exercise_id, s.target_kg, s.weight_kg, s.kg_change_reason, s.kg_change_note].join('|');
+    const g = groups.get(key);
+    if (g) g.setIndexes.push(s.set_index);
+    else groups.set(key, { exercise: name(s.exercise_id), setIndexes: [s.set_index], targetKg: s.target_kg, actualKg: s.weight_kg, reason: s.kg_change_reason as KgChangeReason, note: s.kg_change_note });
+  }
+  return [...groups.values()];
+}
 
 export function sessionSummary(
   session: Pick<SessionRow, 'warmup' | 'started_at' | 'ended_at' | 'duration_min'>,
@@ -65,16 +79,7 @@ export function sessionSummary(
     workingSetsPlanned: sum(items.filter((i) => i.status !== 'skipped').map((i) => i.target.sets)),
     volumeKg: volumeKg(sets, { assisted: (id) => !!exercises.get(id)?.is_assisted, bodyKg }),
     missingKgExercises: [...missing],
-    kgChanges: working
-      .filter((s) => s.completed && s.kg_change_reason)
-      .map((s) => ({
-        exercise: name(s.exercise_id),
-        setIndex: s.set_index,
-        targetKg: s.target_kg,
-        actualKg: s.weight_kg,
-        reason: s.kg_change_reason as KgChangeReason,
-        note: s.kg_change_note,
-      })),
+    kgChanges: groupKgChanges(items, working, name),
     warmupDone: session.warmup ? !session.warmup.skipped : null,
     durationMin,
   };

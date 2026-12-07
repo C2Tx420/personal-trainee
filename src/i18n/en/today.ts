@@ -48,11 +48,7 @@ export const TODAY: Dict = {
   // ProgressCard
   "Tiến độ từ {date}": "Progress since {date}",
   "Cân (TB tuần)": "Weight (weekly avg)",
-  "so được từ tuần 2": "comparable from week 2",
   "Vòng eo": "Waist",
-  "cần 2 lần đo (2 tuần/lần)": "needs 2 measurements (every 2 weeks)",
-  "Sức mạnh": "Strength",
-  "mỗi bài tập 2 buổi là so được": "comparable once an exercise has 2 sessions",
   "{n} lần": ({ n }) => plural(n, 'rep'),
   "trợ lực": "assistance",
 
