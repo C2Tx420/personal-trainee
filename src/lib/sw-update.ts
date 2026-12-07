@@ -3,11 +3,11 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, BUILD_TIME, GIT_SHA } from './version';
 
 /**
- * Service worker updates (§15.4, plan 1.1.0 §19 U15): a newer build is only announced
- * (UpdatePrompt); it installs when he taps "Cập nhật", never on its own.
+ * Service worker updates (§15.4): a newer build blocks the app (UpdatePrompt) until he taps
+ * "Cập nhật ngay"; it never installs on its own.
  * - detected on open / resume (/version.json) and every 30 min (service worker update check);
- * - "Để sau" hides the prompt until the app is opened again; About keeps the button;
- * - not shown inside the workout flow.
+ * - not shown inside the workout flow;
+ * - install keeps failing (stalled) → he may go on with the old build until the app is reopened.
  *
  * A release is identified by its build (git SHA + build time), not by package.json's version,
  * which stays the same across deploys.
@@ -118,7 +118,7 @@ export function startSwUpdates(): void {
   });
 }
 
-/** "Để sau": hide the prompt until the app is opened again (or an even newer build lands). */
+/** Stalled install only: go on with the old build until the app is reopened (or an even newer build lands). */
 export function dismissUpdate(): void {
   dismissed = true;
   emit();
@@ -218,9 +218,4 @@ export function releaseLabel(r: Release): string {
   const v = r.version.includes(r.sha) ? r.version : `${r.version} · ${r.sha}`;
   const when = builtLabel(r.builtAt);
   return when ? `${v} · ${when}` : v;
-}
-
-/** "02/11 09:51" — fits one line in the update prompt. */
-export function releaseShort(r: Release): string {
-  return builtLabel(r.builtAt) ?? r.version.split('+')[0];
 }

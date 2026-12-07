@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { applySwUpdate, CURRENT_RELEASE, dismissUpdate, releaseLabel, releaseShort, rememberUnlock, useSwUpdate } from '@/lib/sw-update';
+import { applySwUpdate, CURRENT_RELEASE, dismissUpdate, releaseLabel, rememberUnlock, useSwUpdate } from '@/lib/sw-update';
 import { Button, cx } from '@/ui/components';
-import { IconClose, IconSparkle } from '@/ui/icons';
+import { IconSparkle } from '@/ui/icons';
 import { t } from '@/i18n';
 
 /** "Cập nhật ngay": `keepUnlocked` skips the PIN after the reload when he was already in the app. */
@@ -11,35 +11,31 @@ export function startUpdate(keepUnlocked: boolean): void {
 }
 
 /**
- * Floating card announcing a newer build. Never installs on its own; hidden after "Để sau"
- * until the app is opened again. `aboveTabBar` lifts it over the app's bottom tab bar.
+ * A newer build blocks the app until he taps "Cập nhật ngay" — it never installs on its own.
+ * Not mounted in the workout flow (unsaved sets). Only if installing keeps failing can he go on with the old build.
  */
-export function UpdatePrompt({ keepUnlocked, aboveTabBar }: { keepUnlocked: boolean; aboveTabBar?: boolean }) {
+export function UpdatePrompt({ keepUnlocked }: { keepUnlocked: boolean }) {
   const { available, dismissed, applying, stalled, latest } = useSwUpdate();
   if (!available || dismissed || applying) return null;
   return (
-    <div
-      className={cx(
-        'fixed inset-x-0 z-40 px-3',
-        aboveTabBar ? 'bottom-[calc(max(env(safe-area-inset-bottom),12px)+5rem)]' : 'bottom-[max(env(safe-area-inset-bottom),12px)]',
-      )}
-    >
-      <div role="status" className="glass-strong mx-auto flex max-w-xl items-center gap-3 rounded-[20px] py-2.5 pr-2 pl-3.5" data-testid="update-prompt">
-        <IconSparkle className="size-5 shrink-0 text-accent" />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold">{t('Có phiên bản mới')}</div>
-          <div className="truncate text-xs text-muted">
-            {stalled ? t('Chưa cài được — đóng hẳn app rồi mở lại') : latest ? t('Bản {v}', { v: releaseShort(latest) }) : t('Bấm để cài, mất vài giây')}
-          </div>
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-[var(--bg)] px-6 text-center" role="alertdialog" aria-label={t('Có phiên bản mới')} data-testid="update-prompt">
+      <div className="flex flex-col items-center">
+        <IconSparkle className="mb-4 size-12 text-accent" />
+        <div className="text-xl font-bold tracking-tight">{t('Có phiên bản mới')}</div>
+        <div className="tabular mt-1 text-sm text-muted">
+          {releaseLabel(CURRENT_RELEASE)} → <b className="text-fg">{latest ? releaseLabel(latest) : '…'}</b>
         </div>
-        {!stalled && (
-          <Button variant="primary" size="sm" onClick={() => startUpdate(keepUnlocked)}>
-            {t('Cập nhật ngay')}
+        <p className={cx('mt-4 text-sm', stalled ? 'text-warn' : 'text-muted')}>
+          {stalled ? t('Chưa cài được — đóng hẳn app rồi mở lại') : t('Cần cập nhật để dùng tiếp, mất vài giây')}
+        </p>
+        <Button variant="primary" size="lg" className="mt-6" onClick={() => startUpdate(keepUnlocked)}>
+          {t('Cập nhật ngay')}
+        </Button>
+        {stalled && (
+          <Button variant="ghost" className="mt-2" onClick={dismissUpdate}>
+            {t('Dùng tạm bản cũ')}
           </Button>
         )}
-        <button aria-label={t('Để sau')} onClick={dismissUpdate} className="grid size-9 shrink-0 place-items-center rounded-full text-muted active:bg-white/5">
-          <IconClose className="size-4" />
-        </button>
       </div>
     </div>
   );

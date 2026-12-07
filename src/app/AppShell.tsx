@@ -58,7 +58,7 @@ export function AppShell() {
       <WhatsNewSheet blocked={!!inProgress.data || loc.pathname.startsWith('/workout') || loc.pathname === '/more/whats-new'} />
       {/* after "Có gì mới" is closed, one sheet at a time */}
       <NotificationPrompt blocked={whatsNew || !!inProgress.data || loc.pathname.startsWith('/workout') || loc.pathname === '/more/reminders'} />
-      <UpdatePrompt keepUnlocked aboveTabBar />
+      <UpdatePrompt keepUnlocked />
       <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
         <div className="glass-strong mx-auto flex max-w-xl gap-1 rounded-[26px] p-1.5">
           {TABS.map(({ to, label, Icon, end }) => (

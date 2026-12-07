@@ -3,6 +3,9 @@ import type { Dict } from '../util';
 export const WHATS_NEW: Dict = {
   'Thêm buổi Full upper': 'New Full upper session',
   'Full upper khi lỡ buổi': 'Full upper when you miss a day',
+  'Cập nhật là bắt buộc': 'Updates are now required',
+  'Có bản mới thì phải cập nhật': 'A new version must be installed',
+  'Có bản mới là app che màn hình với nút "Cập nhật ngay", không dùng tiếp bản cũ được nữa (vẫn không tự cài, anh bấm mới cài, mất vài giây). Đang trong màn tập thì không bị chặn, thoát ra mới hiện.': 'When a new version is out, the app covers the screen with an "Update now" button and the old version can no longer be used (it still never installs by itself: you tap, it takes a few seconds). The workout screen is never blocked; the prompt shows once you leave it.',
   'Buổi mới gộp Push và Pull: ngực, xô, lưng, vai trong một buổi. Hôm nào lỡ buổi Push hoặc Pull, bấm "Đổi buổi" và chọn Full upper (có khi lộ trình coach gửi có buổi này). Buổi chân vẫn là Legs.': 'A new session that combines Push and Pull: chest, lats, back and shoulders in one go. Missed a Push or Pull day? Tap "Swap session" and pick Full upper (once the coach\'s plan includes it). Legs is still the leg session.',
   'Đổi bài: kg theo bài mới': 'Swap exercise: kg follows the new one',
   'Đổi sang máy khác thì kg gợi ý lấy theo lần gần nhất anh tập chính bài đó, không mang kg của bài cũ sang nữa. Hiệp đã tập trước khi đổi vẫn giữ.': 'Switch to another machine and the suggested kg now comes from the last time you did that exercise, not from the one you replaced. Sets done before the swap are kept.',

@@ -12,6 +12,15 @@ export type WhatsNewRelease = { id: string; date: string; title: string; plan: s
 
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-12-07-2',
+    date: '07/12/2026',
+    title: t('Cập nhật là bắt buộc'),
+    plan: '1.1.0',
+    items: [
+      { icon: '⬆️', title: t('Có bản mới thì phải cập nhật'), body: t('Có bản mới là app che màn hình với nút "Cập nhật ngay", không dùng tiếp bản cũ được nữa (vẫn không tự cài, anh bấm mới cài, mất vài giây). Đang trong màn tập thì không bị chặn, thoát ra mới hiện.') },
+    ],
+  },
+  {
     id: '2026-12-07',
     date: '07/12/2026',
     title: t('Thêm buổi Full upper'),

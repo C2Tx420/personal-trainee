@@ -22,6 +22,9 @@ The app ships continuously. Releases up to 2026-11-13 are named by date; from 1.
 - **Full upper session.** New template key / session kind `full_upper` (Push + Pull in one session), offered by "Đổi buổi" once the active plan has the template. Not on the fixed schedule; Legs/badminton rules don't apply to it. Migration `20261207000100` widens the `session_templates.key` and `workout_sessions.kind` checks; `MIN_SCHEMA_VERSION` → `20261207000100`.
 - Workout list (≡): logged sets show as chips under each exercise, tap to edit, also for exercises already done.
 
+### Changed
+- **Updates are required again.** A newer build now covers the app (login, PIN and every tab) with "Cập nhật ngay" and no ✕; it still installs only on tap and never inside the workout flow. If installing keeps failing, "Dùng tạm bản cũ" lets him carry on until the app is reopened. Replaces the dismissible card of 1.1.0 (U15).
+
 ### Fixed
 - Swapping an exercise no longer carries the planned exercise's `target_kg` / `target_kg_per_set` over: the substitute's kg comes from its own last session, and sets logged before the swap keep their original `exercise_id` when edited.
 

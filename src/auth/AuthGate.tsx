@@ -41,7 +41,7 @@ function markBooted(uid: string) {
 
 /**
  * App gate: not signed in → Login; signed in → enter the PIN every time the app opens.
- * A newer release is only offered (UpdatePrompt); in the app, AppShell shows it.
+ * A newer release blocks login / PIN until installed (UpdatePrompt); in the app, AppShell shows it.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const online = useOnline();
